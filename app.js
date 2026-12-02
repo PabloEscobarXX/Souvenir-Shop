@@ -123,8 +123,9 @@ function addStockUnits(product,quantity,status="in-stock",systemTracked=true){
   const first=getLastUnitBarcodeNumber(product.category)+1;
   if(first+quantity-1>999999)throw new Error(`The ${product.category} unit barcode sequence has reached its limit.`);
   const letter=getCategoryBarcodePrefix(product.category)[0];
+  const addedAt=new Date().toISOString();
   for(let index=0;index<quantity;index++){
-    product.unitBarcodes.push({barcode:`${letter}${String(first+index).padStart(6,"0")}`,status,systemTracked});
+    product.unitBarcodes.push({barcode:`${letter}${String(first+index).padStart(6,"0")}`,status,systemTracked,addedAt});
   }
   syncProductStock(product);
 }
@@ -201,6 +202,9 @@ let authMode = "login";
 let selectedAuthRole = "souvenir";
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+const reportPeso = new Intl.NumberFormat("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const reportAmount = value => reportPeso.format(Number(value)||0);
+const reportTotal = value => `₱${reportAmount(value)}`;
 const $ = id => document.getElementById(id);
 
 const els = {
@@ -352,28 +356,6 @@ function renderProducts(){
   document.querySelectorAll("[data-add]").forEach(btn=>btn.onclick=()=>addToCart(btn.dataset.add));
 }
 
-function renderRegisteredProducts(){
-  const table=$("registeredProductsTable");
-  if(!table)return;
-  const query=$("registeredProductSearch").value.trim().toLowerCase();
-  const products=state.products.filter(product=>
-    `${product.name} ${product.category} ${product.barcode||""}`.toLowerCase().includes(query)
-  );
-  $("registeredProductsCount").textContent=state.products.length.toLocaleString("en-PH");
-  table.innerHTML=products.length?products.map(product=>{
-    const stock=Number(product.stock)||0;
-    const actualStock=Number(product.actualStock)||0;
-    const unaccounted=actualStock!==stock;
-    const status=unaccounted?"Unaccounted":stock===0?"Sold":"In stock";
-    return `<tr><td><code class="barcode-cell">${escapeHtml(product.barcode||"")}</code></td><td class="registered-product-name">${escapeHtml(product.name)}</td><td>${escapeHtml(product.category)}</td><td>${peso.format(Number(product.price)||0)}</td><td>${stock}</td><td>${actualStock}</td><td>${unaccounted?'<span class="inventory-warning" aria-label="Warning">⚠</span>':""}<span class="inventory-status ${unaccounted?"unaccounted":stock===0?"out":"in"}">${status}</span></td><td><div class="registered-product-actions"><button type="button" class="small-btn" data-edit="${escapeHtml(product.id)}">Edit</button><button type="button" class="small-btn danger-text" data-delete="${escapeHtml(product.id)}">Delete</button></div></td></tr>`;
-  }).join(""):`<tr><td colspan="8" class="table-empty-cell">${query?"No matching products.":"No registered products yet. Add your first product to get started."}</td></tr>`;
-  table.querySelectorAll("[data-edit]").forEach(button=>button.onclick=()=>{
-    editProduct(button.dataset.edit);
-    openModal("inventoryModal");
-    $("productName").focus();
-  });
-  table.querySelectorAll("[data-delete]").forEach(button=>button.onclick=()=>deleteProduct(button.dataset.delete));
-}
 function unitInventoryMarkup(product,canEdit){
   const units=Array.isArray(product.unitBarcodes)?product.unitBarcodes:[];
   const unaccounted=units.filter(unit=>unit.status==="unaccounted").length;
@@ -407,7 +389,6 @@ function reconcileInventoryUnit(productId,barcode){
   saveData();
   renderProducts();
   renderInventory();
-  renderRegisteredProducts();
   renderReportsOverview();
   renderAdminDashboard();
 }
@@ -432,7 +413,6 @@ function promptAddStock(productId){
   saveData();
   renderProducts();
   renderInventory();
-  renderRegisteredProducts();
   renderReportsOverview();
   renderAdminDashboard();
 }
@@ -454,18 +434,13 @@ function addScannedProduct(event){
   $("barcodeInput").focus();
 }
 function setVendorView(view){
-  const isProducts=view==="products";
   const isReports=view==="reports";
-  $("posView").hidden=isProducts||isReports;
-  $("registeredProductsView").hidden=!isProducts;
+  $("posView").hidden=isReports;
   $("shopFinancialReportsView").hidden=!isReports;
-  $("posTab").classList.toggle("active",!isProducts&&!isReports);
-  $("registeredProductsTab").classList.toggle("active",isProducts);
+  $("posTab").classList.toggle("active",!isReports);
   $("shopFinancialReportsTab").classList.toggle("active",isReports);
-  $("posTab").setAttribute("aria-selected",String(!isProducts&&!isReports));
-  $("registeredProductsTab").setAttribute("aria-selected",String(isProducts));
+  $("posTab").setAttribute("aria-selected",String(!isReports));
   $("shopFinancialReportsTab").setAttribute("aria-selected",String(isReports));
-  if(isProducts)renderRegisteredProducts();
   if(isReports)renderShopFinancialReport();
 }
 function renderShopFinancialReport(){
@@ -500,9 +475,8 @@ function renderShopFinancialReport(){
     .filter(date=>Number.isFinite(date.getTime())&&dateKey(date)>=`${quarterStart}-01`&&dateKey(date)<=`${quarterEnd}-31`)
     .sort((a,b)=>b-a);
   $("shopQuarterlyReportCaption").textContent=quarterLabel;
-  $("shopRoyaltyPaymentDate").textContent=`Royalty payment date: ${paymentDates[0]?paymentDates[0].toLocaleDateString("en-PH",{year:"numeric",month:"long",day:"numeric"}):"Not recorded"}`;
-  $("shopQuarterlyFinancialReport").innerHTML=monthly.map(row=>`<tr><td>${escapeHtml(row.month)}</td><td>${peso.format(row.gross)}</td><td>${peso.format(row.discounts)}</td><td>${peso.format(row.net)}</td><td>${peso.format(row.royalty)}</td></tr>`).join("")+`<tr class="statement-total-row"><th>Quarter total</th><th>${peso.format(totals.gross)}</th><th>${peso.format(totals.discounts)}</th><th>${peso.format(totals.net)}</th><th>${peso.format(totals.royalty)}</th></tr>`;
-  $("shopQuarterlyTotals").innerHTML=`<tr><th>Shop</th><td>${escapeHtml(state.currentShop.name)}</td></tr><tr><th>Transactions</th><td>${sales.length.toLocaleString("en-PH")}</td></tr><tr><th>Royalty rate</th><td>${ROYALTY_RATE}%</td></tr><tr><th>Total royalty due</th><td><strong>${peso.format(totals.royalty)}</strong></td></tr>`;
+  $("shopQuarterlyFinancialReport").innerHTML=monthly.map(row=>`<tr><td>${escapeHtml(row.month)}</td><td>${reportAmount(row.gross)}</td><td>${reportAmount(row.discounts)}</td><td>${reportAmount(row.net)}</td><td>${reportAmount(row.royalty)}</td></tr>`).join("")+`<tr class="statement-total-row"><th>Quarter total</th><th>${reportTotal(totals.gross)}</th><th>${reportTotal(totals.discounts)}</th><th>${reportTotal(totals.net)}</th><th>${reportTotal(totals.royalty)}</th></tr>`;
+  $("shopQuarterlyTotals").innerHTML=`<tr><th>Shop</th><td>${escapeHtml(state.currentShop.name)}</td></tr><tr><th>Transactions</th><td>${sales.length.toLocaleString("en-PH")}</td></tr><tr><th>Royalty rate</th><td>${ROYALTY_RATE}%</td></tr><tr><th>Total royalty due</th><td><strong>${reportTotal(totals.royalty)}</strong></td></tr>`;
 }
 
 function addToCart(id,unitBarcode=""){
@@ -574,7 +548,7 @@ function checkout(){
     const soldBarcodes=[...i.unitBarcodes];
     return {productId:i.productId,name:i.product.name,barcode:i.product.barcode,categoryBarcodePrefix:categoryPrefix,soldBarcodes,soldBarcode:soldBarcodes[0]||categoryPrefix,category:i.product.category,costPrice:i.product.costPrice!==null&&i.product.costPrice!==undefined&&Number.isFinite(Number(i.product.costPrice))?Number(i.product.costPrice):null,price:i.product.price,qty:i.qty,lineTotal:i.lineTotal};
   }),subtotal,discount,total,paymentMethod:method,cashReceived:method==="Cash"?cash:total,change:method==="Cash"?Math.max(cash-total,0):0};
-  state.sales.unshift(sale);saveData();clearCart();renderProducts();renderInventory();renderRegisteredProducts();renderSales();renderReportsOverview();renderAdminDashboard();showReceipt(sale);
+  state.sales.unshift(sale);saveData();clearCart();renderProducts();renderInventory();renderSales();renderReportsOverview();renderAdminDashboard();showReceipt(sale);
 }
 function renderInventory(){
   const canEdit=state.role==="souvenir"||state.role==="rgo";
@@ -584,8 +558,9 @@ function renderInventory(){
   const canReconcile=state.role==="souvenir";
   els.inventoryTable.innerHTML=state.products.map(p=>{
     const stock=Number(p.stock)||0,actualStock=Number(p.actualStock)||0,unaccounted=stock!==actualStock;
-    const status=unaccounted?"Unaccounted":stock===0?"Sold":"In stock";
-    return `<tr><td>${escapeHtml(p.name)}</td><td><code class="barcode-cell">${escapeHtml(p.barcode||"")}</code></td><td>${escapeHtml(p.category)}</td><td>${peso.format(p.price)}</td><td>${stock}</td><td>${actualStock}</td><td>${unaccounted?'<span class="inventory-warning" aria-label="Warning">⚠</span>':""}<span class="inventory-status ${unaccounted?"unaccounted":stock===0?"out":"in"}">${status}</span></td><td>${unitInventoryMarkup(p,canReconcile)}</td>${canEdit?`<td><button class="small-btn" data-edit="${escapeHtml(p.id)}">Edit</button> <button class="small-btn danger-text" data-delete="${escapeHtml(p.id)}">Delete</button></td>`:""}</tr>`;
+    const stockStatus=stock===0?"Sold":"In stock";
+    const statusMarkup=`<span class="inventory-status ${stock===0?"out":"in"}">${stockStatus}</span>${unaccounted?` <span class="inventory-warning" aria-label="Warning">⚠</span><span class="inventory-status unaccounted">Unaccounted</span>`:""}`;
+    return `<tr><td>${escapeHtml(p.name)}</td><td><code class="barcode-cell">${escapeHtml(p.barcode||"")}</code></td><td>${escapeHtml(p.category)}</td><td>${peso.format(p.price)}</td><td>${stock}</td><td>${actualStock}</td><td>${statusMarkup}</td><td>${unitInventoryMarkup(p,canReconcile)}</td>${canEdit?`<td><button class="small-btn" data-edit="${escapeHtml(p.id)}">Edit</button> <button class="small-btn danger-text" data-delete="${escapeHtml(p.id)}">Delete</button></td>`:""}</tr>`;
   }).join("");
   if(canEdit){
     document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));
@@ -606,7 +581,7 @@ function editProduct(id){
   $("productCost").value=product.costPrice??"";
   $("productStock").value=product.stock;
   $("productActualStock").value=Number(product.actualStock)||0;
-  $("productStock").readOnly=true;
+  $("productStock").readOnly=false;
   $("productActualStock").readOnly=true;
   $("productCategory").readOnly=(product.unitBarcodes||[]).length>0;
   $("productFormMessage").textContent=(product.unitBarcodes||[]).length
@@ -652,6 +627,19 @@ function saveProduct(e){
   if(id){
     const product=existingProduct;
     if(product){
+      if(stock<Number(product.stock)){
+        $("productFormMessage").textContent="Units in stock can only be increased here. Reconcile or mark units as sold in the unit controls.";
+        return;
+      }
+      const unitsToAdd=stock-Number(product.stock);
+      if(unitsToAdd>0){
+        try{
+          addStockUnits(product,unitsToAdd);
+        }catch(error){
+          $("productFormMessage").textContent=error.message;
+          return;
+        }
+      }
       Object.assign(product,{name,barcode,category,categoryBarcodePrefix,price,costPrice,updatedAt:new Date().toISOString()});
       syncProductStock(product);
     }
@@ -665,7 +653,7 @@ function saveProduct(e){
     }
     state.products.push(product);
   }
-  saveData();resetProductForm();renderCategories();renderProducts();renderInventory();renderRegisteredProducts();renderReportsOverview();renderAdminDashboard();showToast("Product saved");
+  saveData();resetProductForm();renderCategories();renderProducts();renderInventory();renderReportsOverview();renderAdminDashboard();showToast("Product saved");
 }
 function deleteProduct(id){
   if(state.role!=="souvenir"&&state.role!=="rgo")return;
@@ -677,7 +665,7 @@ function deleteProduct(id){
   }
   state.products=state.products.filter(entry=>entry.id!==id);
   state.cart=state.cart.filter(item=>item.productId!==id);
-  saveData();renderCategories();renderProducts();renderInventory();renderRegisteredProducts();renderCart();renderReportsOverview();renderAdminDashboard();
+  saveData();renderCategories();renderProducts();renderInventory();renderCart();renderReportsOverview();renderAdminDashboard();
 }
 function dateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`}
 function getVisibleSales(){
@@ -705,11 +693,8 @@ function openModal(id){$(id).classList.remove("hidden")} function closeModal(id)
 
 els.searchInput.oninput=e=>{state.search=e.target.value;renderProducts()}; els.discountInput.oninput=renderCart; els.discountType.onchange=renderCart; els.cashInput.oninput=updateChange;
 if($("barcodeForm"))$("barcodeForm").onsubmit=addScannedProduct;
-if($("registeredProductSearch"))$("registeredProductSearch").oninput=renderRegisteredProducts;
 $("posTab").onclick=()=>setVendorView("pos");
-$("registeredProductsTab").onclick=()=>setVendorView("products");
 $("shopFinancialReportsTab").onclick=()=>setVendorView("reports");
-$("registeredAddProduct").onclick=()=>{resetProductForm();renderInventory();openModal("inventoryModal");$("productName").focus()};
 $("generateBarcodeBtn").onclick=()=>{
   try{
     $("productBarcode").value=getNextCategoryBarcode($("productCategory").value,$("productId").value);
@@ -723,7 +708,7 @@ $("generateBarcodeBtn").onclick=()=>{
 $("productStock").oninput=()=>{if(!$("productId").value)$("productActualStock").value=$("productStock").value};
 $("productBarcode").oninput=()=>$("productBarcode").setCustomValidity("");
 document.querySelectorAll(".pay-method").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".pay-method").forEach(x=>x.classList.remove("active"));btn.classList.add("active");els.paymentMethod.value=btn.dataset.method;updateChange()});
-$("clearCartBtn").onclick=clearCart;$("checkoutBtn").onclick=checkout;$("inventoryBtn").onclick=()=>{renderInventory();openModal("inventoryModal")};$("salesBtn").onclick=()=>{if(state.role==="rgo"){renderNotifications();openModal("notificationModal")}else{renderSales();openModal("salesModal")}};
+$("clearCartBtn").onclick=clearCart;$("checkoutBtn").onclick=checkout;$("inventoryBtn").onclick=()=>{renderInventory();openModal("inventoryModal")};$("salesBtn").onclick=()=>{if(state.role==="souvenir"){renderSales();openModal("salesModal")}};
 $("productForm").onsubmit=saveProduct;$("resetProductForm").onclick=resetProductForm;$("printReceiptBtn").onclick=()=>window.print();
 function updateSalesPeriodControls(){
   const monthly=$("salesPeriod").value==="monthly";
@@ -760,12 +745,13 @@ function applyRole(role){
   $("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");
   const isRgo=role==="rgo";
   $("appBrandTitle").textContent=isRgo?"SinTalaan":state.currentShop.name;
-  $("appBrandSubtitle").textContent=isRgo?"PUP Resource Generation Office · Sales & inventory":state.currentShop.id==="pup-souvenir-shop"?"Local finds • Happy memories":"Shop Staff | Point of Sale, Store Management & Financial Reports";
+  $("appBrandSubtitle").textContent=isRgo?"PUP Resource Generation Office · Sales & inventory":state.currentShop.id==="pup-souvenir-shop"?"Local finds • Happy memories":"Shop Personnel | Point of Sale, Store Management & Financial Reports";
   $("clock").classList.toggle("hidden",isRgo);
   $("inventoryBtn").classList.toggle("hidden",isRgo);
-  $("documentsBtn").classList.toggle("hidden",isRgo);
-  $("salesBtn").textContent=isRgo?"🔔 Notification":"📈 Sales";
-  $("roleBadge").textContent=role==="rgo"?"RGO Administrator":"Shop Staff";
+  $("RemittanceBtn").classList.toggle("hidden",isRgo);
+  $("salesBtn").textContent="📈 Sales";
+  $("salesBtn").classList.toggle("hidden",isRgo);
+  $("roleBadge").textContent=role==="rgo"?"RGO Administrator":"Shop Personnel";
   document.body.classList.toggle("shop-account",!isRgo);
   $("posLayout").classList.toggle("hidden",isRgo);
   $("rgoDashboard").classList.toggle("hidden",!isRgo);
@@ -779,7 +765,6 @@ function applyRole(role){
   updateSalesPeriodControls();
   setVendorView("pos");
   renderInventory();
-  renderRegisteredProducts();
   if(isRgo){
     activateAdminView("home");
     renderAdminDashboard();
@@ -789,10 +774,12 @@ function applyRole(role){
 function renderNotifications(){
   const notifications=[];
   const notificationShops=state.role==="rgo"?getReportShops():[state.currentShop];
-  notificationShops.forEach(shop=>shop.products.filter(product=>product.stock<=lowStockThreshold).forEach(product=>{
-    const status=product.stock===0?"is out of stock":`is running low (${product.stock} left)`;
-    notifications.push({title:product.stock===0?"Out of stock":"Low stock",message:`${escapeHtml(product.name)} ${status}${state.role==="rgo"?` · ${escapeHtml(shop.name)}`:""}.`});
-  }));
+  if(state.role==="souvenir"){
+    notificationShops.forEach(shop=>shop.products.filter(product=>product.stock<=lowStockThreshold).forEach(product=>{
+      const status=product.stock===0?"is out of stock":`is running low (${product.stock} left)`;
+      notifications.push({title:product.stock===0?"Out of stock":"Low stock",message:`${escapeHtml(product.name)} ${status} · ${escapeHtml(shop.name)}.`});
+    }));
+  }
   const latestSale=notificationShops.flatMap(shop=>shop.sales.map(sale=>({shop,sale}))).sort((a,b)=>new Date(b.sale.date)-new Date(a.sale.date))[0];
   if(latestSale){
     notifications.push({
@@ -837,7 +824,6 @@ function selectShop(shopId){
   renderShopSelector();
   renderCategories();
   renderProducts();
-  renderRegisteredProducts();
   renderCart();
   renderInventory();
   renderSales();
@@ -862,15 +848,10 @@ function renderAdminDashboard(){
   const unaccountedProducts=products.filter(({product})=>Number(product.stock)!==Number(product.actualStock));
   $("dashShopCount").textContent=activeShops.length.toLocaleString("en-PH");
   $("dashProductCount").textContent=products.length.toLocaleString("en-PH");
-  $("dashSalesToday").textContent=peso.format(grossToday);
-  $("dashTransactionsToday").textContent=`${todaysSales.length} transaction${todaysSales.length===1?"":"s"} today`;
-  $("dashInventoryAlerts").textContent=(lowStock.length+unaccountedProducts.length).toLocaleString("en-PH");
+  $("dashInventoryAlerts").textContent=unaccountedProducts.length.toLocaleString("en-PH");
   $("dashPendingReports").textContent="0";
   $("dashInStock").textContent=products.filter(({product})=>Number(product.stock)>0&&Number(product.stock)===Number(product.actualStock)).length.toLocaleString("en-PH");
-  $("dashLowStock").textContent=products.filter(({product})=>Number(product.stock)>0&&Number(product.stock)<=lowStockThreshold).length.toLocaleString("en-PH");
-  $("dashOutStock").textContent=products.filter(({product})=>Number(product.stock)<=0).length.toLocaleString("en-PH");
   $("dashUnaccounted").textContent=unaccountedProducts.length.toLocaleString("en-PH");
-  $("dashboardDate").textContent=new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric"});
   $("adminShopList").innerHTML=activeShops.map(shop=>`<button type="button" class="admin-shop-link ${state.reportShopId===shop.id?"selected":""}" data-admin-shop="${escapeHtml(shop.id)}"><span class="shop-link-dot"></span><span>${escapeHtml(shop.name)}</span></button>`).join("")||`<p class="sidebar-empty">No active shops yet.</p>`;
   $("archivedShopList").innerHTML=archivedShops.map(shop=>`<button type="button" class="archived-shop-link" data-restore-shop="${escapeHtml(shop.id)}">${escapeHtml(shop.name)} <span>Restore</span></button>`).join("")||`<p class="sidebar-empty">No archived shops.</p>`;
   $("adminShopCards").innerHTML=activeShops.map(shop=>{
@@ -879,8 +860,39 @@ function renderAdminDashboard(){
     const alerts=shopProducts.filter(product=>Number(product.stock)<=lowStockThreshold).length;
     return `<article class="managed-shop-card"><div class="managed-shop-top"><span class="shop-monogram">${escapeHtml(shop.name.slice(0,1).toUpperCase())}</span><button type="button" class="shop-menu-button" data-rename-shop="${escapeHtml(shop.id)}" aria-label="Rename ${escapeHtml(shop.name)}">•••</button></div><h4>${escapeHtml(shop.name)}</h4><p>${shopProducts.length} registered product${shopProducts.length===1?"":"s"}</p><div class="managed-shop-meta"><span>${shopSales.length} sale${shopSales.length===1?"":"s"} today</span><span class="${alerts?"alert-text":"healthy-text"}">${alerts?`${alerts} stock alert${alerts===1?"":"s"}`:"Stock healthy"}</span></div><button type="button" class="shop-open-button" data-admin-shop="${escapeHtml(shop.id)}">View shop dashboard <span>→</span></button><button type="button" class="shop-archive-button" data-archive-shop="${escapeHtml(shop.id)}">Archive shop</button></article>`;
   }).join("")||`<div class="admin-empty">No shops have been added yet. Create a shop to start tracking sales and stock.</div>`;
-  const activityRows=sales.slice().sort((a,b)=>new Date(b.sale.date)-new Date(a.sale.date)).slice(0,5);
-  $("adminReminderList").innerHTML=activityRows.length?activityRows.map(({shop,sale})=>`<article class="activity-row"><span class="activity-icon">↗</span><div><strong>Sale recorded · ${escapeHtml(shop.name)}</strong><p>Official receipt ${escapeHtml(sale.id)} · ${sale.items.reduce((sum,item)=>sum+(Number(item.qty)||0),0)} items</p></div><span class="activity-amount">${peso.format(Number(sale.total)||0)}</span><time>${new Date(sale.date).toLocaleDateString("en-PH",{month:"short",day:"numeric"})}</time></article>`).join(""):`<div class="admin-empty compact-empty">No recent sales activity yet.</div>`;
+  const activityRows=[];
+  documents
+    .filter(document=>document.category==="Official Receipts")
+    .filter(document=>state.reportShopId==="__all_shops__"||document.shopId===state.reportShopId)
+    .forEach(document=>{
+      const shop=state.shops.find(item=>item.id===document.shopId);
+      activityRows.push({
+        date:document.uploadedAt,
+        icon:"↥",
+        title:`Official receipt uploaded · ${escapeHtml(shop?.name||"Archived shop")}`,
+        detail:document.name,
+        amount:""
+      });
+    });
+  selectedShops.forEach(shop=>{
+    shop.products.forEach(product=>{
+      (product.unitBarcodes||[]).forEach(unit=>{
+        if(unit.status==="in-stock"&&unit.addedAt){
+          activityRows.push({
+            date:unit.addedAt,
+            icon:"+",
+            title:`Inventory stock added · ${escapeHtml(shop.name)}`,
+            detail:`${escapeHtml(product.name)} · ${escapeHtml(unit.barcode)}`,
+            amount:""
+          });
+        }
+      });
+    });
+  });
+  activityRows.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  $("adminReminderList").innerHTML=activityRows.length
+    ?activityRows.slice(0,5).map(row=>`<article class="activity-row"><span class="activity-icon">${row.icon}</span><div><strong>${row.title}</strong><p>${row.detail}</p></div><span class="activity-amount">${row.amount}</span><time>${new Date(row.date).toLocaleDateString("en-PH",{month:"short",day:"numeric"})}</time></article>`).join("")
+    :`<div class="admin-empty compact-empty">No official receipt uploads or inventory additions yet.</div>`;
   renderSalesTrend(sales);
   renderPaymentReminders();
   document.querySelectorAll("[data-admin-shop]").forEach(button=>button.onclick=()=>selectShop(button.dataset.adminShop));
@@ -1064,7 +1076,7 @@ function activateAdminView(view){
     sales:["Daily sales","Review transactions, receipts, and sold-product barcodes by date range."],
     inventory:["Inventory monitoring","Compare physical counts with system stock and review unaccounted warnings."],
     reports:["Financial reports","Review quarterly statements, royalty totals, and payment reminders."],
-    documents:["Documents","Manage proof of purchase, remittance documents, official receipts, and other shop files."],
+    remittance:["Remittance","Manage proof of purchase, remittance documents, official receipts, and other shop remittance files."],
     users:["User management","Review registered accounts and their unique sign-in codes."],
     settings:["System settings","Configure inventory alert thresholds for this browser."]
   };
@@ -1073,7 +1085,7 @@ function activateAdminView(view){
   document.querySelectorAll(".admin-nav[data-admin-view]").forEach(button=>button.classList.toggle("active",button.dataset.adminView===view));
   $("adminPageTitle").textContent=descriptions[view][0];
   $("adminPageDescription").textContent=descriptions[view][1];
-  if(view==="documents")renderDocuments("admin");
+  if(view==="remittance")renderDocuments("admin");
   if(view==="users")renderAccounts();
   if(view==="settings")$("lowStockThreshold").value=String(lowStockThreshold);
   if(view==="reports"){renderReportsOverview();renderPaymentReminders();$("adminPageTitle").scrollIntoView({block:"start",behavior:"smooth"})}
@@ -1083,7 +1095,7 @@ function renderAccounts(){
   if(!table)return;
   table.innerHTML=accounts.length?accounts.map((account,index)=>{
     const isDefault=LOGIN_CREDENTIALS[account.role]?.username===account.username;
-    const roleLabel=account.role==="rgo"?"Admin":"Shop Staff";
+    const roleLabel=account.role==="rgo"?"Admin":"Shop Personnel";
     return `<tr><td>${escapeHtml(account.username)}</td><td><code class="user-code-cell">${escapeHtml(account.userCode||"")}</code></td><td><span class="user-role-chip ${account.role==="rgo"?"admin":"staff"}">${roleLabel}</span></td><td>${isDefault?"Demo account":"Registered locally"}</td><td>${isDefault?`<span class="report-help">Protected</span>`:`<button type="button" class="small-btn danger-text" data-remove-user="${index}">Remove</button>`}</td></tr>`;
   }).join(""):`<tr><td colspan="5" class="table-empty-cell">No registered users.</td></tr>`;
   document.querySelectorAll("[data-remove-user]").forEach(button=>button.onclick=()=>removeAccount(Number(button.dataset.removeUser)));
@@ -1091,7 +1103,7 @@ function renderAccounts(){
 function removeAccount(index){
   const account=accounts[index];
   if(!account||LOGIN_CREDENTIALS[account.role]?.username===account.username)return;
-  if(!confirm(`Remove the ${account.role==="rgo"?"admin":"shop staff"} account "${account.username}"?`))return;
+  if(!confirm(`Remove the ${account.role==="rgo"?"admin":"shop personnel"} account "${account.username}"?`))return;
   const [removed]=accounts.splice(index,1);
   try{localStorage.setItem(ACCOUNTS_STORAGE_KEY,JSON.stringify(accounts))}
   catch(storageError){accounts.splice(index,0,removed);console.error("Could not remove the user.",storageError);alert("The account could not be removed from browser storage.");return}
@@ -1284,7 +1296,7 @@ function renderDailySalesReport(reportShops){
   $("dailyReportCategories").innerHTML=categoryRows.length?categoryRows.map(([name,total])=>`<tr><td>${escapeHtml(name)}</td><td>${total.units}</td><td>${peso.format(total.net)}</td><td>${netSales?`${(total.net/netSales*100).toFixed(1)}%`:"—"}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Total</th><th>${units}</th><th>${peso.format(categoryRows.reduce((sum,[,total])=>sum+total.net,0))}</th><th>${netSales?`${(categoryRows.reduce((sum,[,total])=>sum+total.net,0)/netSales*100).toFixed(1)}%`:"—"}</th></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
   const paymentRows=[...paymentTotals.entries()].sort((a,b)=>b[1].net-a[1].net);
   $("dailyReportPayments").innerHTML=paymentRows.length?paymentRows.map(([name,total])=>`<tr><td>${escapeHtml(name)}</td><td>${total.receipts}</td><td>${peso.format(total.net)}</td><td>${netSales?`${(total.net/netSales*100).toFixed(1)}%`:"—"}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Total</th><th>${receiptCount}</th><th>${peso.format(paymentRows.reduce((sum,[,total])=>sum+total.net,0))}</th><th>${netSales?`${(paymentRows.reduce((sum,[,total])=>sum+total.net,0)/netSales*100).toFixed(1)}%`:"—"}</th></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
-  $("dailyReportStaff").innerHTML=receiptCount?`<tr><td>Shop staff (not recorded individually)</td><td>${receiptCount}</td><td>${peso.format(netSales)}</td><td>${peso.format(averageSale)}</td></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
+  $("dailyReportStaff").innerHTML=receiptCount?`<tr><td>Shop personnel (not recorded individually)</td><td>${receiptCount}</td><td>${peso.format(netSales)}</td><td>${peso.format(averageSale)}</td></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
   const topProducts=[...productTotals.values()].sort((a,b)=>b.units-a.units||b.net-a.net).slice(0,5);
   $("dailyReportProducts").innerHTML=topProducts.length?topProducts.map(product=>`<tr><td>${escapeHtml(product.name)}<small class="daily-report-sku">${product.barcodes.map(escapeHtml).join(", ")}</small></td><td>${product.units}</td><td>${peso.format(product.net)}</td></tr>`).join(""):`<tr><td colspan="3">No sales recorded</td></tr>`;
   $("dailyReportExpenses").innerHTML=rows([
@@ -1323,17 +1335,16 @@ function renderQuarterlySalesReport(reportShops,reportYear,quarter,quarterStartM
   const paymentTotals=new Map();
   sales.forEach(({shop,sale})=>{
     const subtotal=Number(sale.subtotal)||0;
-    const netFactor=subtotal>0?(Number(sale.total)||0)/subtotal:1;
     const payment=sale.paymentMethod||"Unspecified";
-    const paymentTotal=paymentTotals.get(payment)||{receipts:0,net:0};
+    const paymentTotal=paymentTotals.get(payment)||{receipts:0,gross:0};
     paymentTotal.receipts++;
-    paymentTotal.net+=Number(sale.total)||0;
+    paymentTotal.gross+=subtotal;
     paymentTotals.set(payment,paymentTotal);
     sale.items.forEach(item=>{
       const category=item.category||shop.products.find(product=>product.id===item.productId)?.category||"Uncategorized";
-      const total=categoryTotals.get(category)||{units:0,net:0};
+      const total=categoryTotals.get(category)||{units:0,gross:0};
       total.units+=Number(item.qty)||0;
-      total.net+=(Number(item.lineTotal)||0)*netFactor;
+      total.gross+=(Number(item.lineTotal)||0);
       categoryTotals.set(category,total);
     });
   });
@@ -1343,27 +1354,21 @@ function renderQuarterlySalesReport(reportShops,reportYear,quarter,quarterStartM
   const quarterLabel=`Q${quarter} ${reportYear} · ${startLabel} – ${endLabel}`;
   $("quarterlyReportCaption").textContent=quarterLabel;
   $("quarterlyCaption").textContent=quarterLabel;
-  const paymentDates=paymentReminders
-    .filter(reminder=>reportShops.some(shop=>shop.id===reminder.shopId)&&reminder.paidAt)
-    .map(reminder=>new Date(reminder.paidAt))
-    .filter(date=>Number.isFinite(date.getTime())&&dateKey(date)>=`${quarterStart}-01`&&dateKey(date)<=`${quarterEnd}-31`)
-    .sort((a,b)=>b-a);
-  $("royaltyPaymentDate").textContent=`Royalty payment date: ${paymentDates[0]?paymentDates[0].toLocaleDateString("en-PH",{year:"numeric",month:"long",day:"numeric"}):"Not recorded"}`;
-  $("quarterlyMtdReport").innerHTML=monthly.map(row=>`<tr><td>${escapeHtml(row.month)}</td><td>${peso.format(row.gross)}</td><td>${peso.format(row.net)}</td><td>${peso.format(row.royalty)}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Quarter total</th><th>${peso.format(quarterGross)}</th><th>${peso.format(quarterNet)}</th><th>${peso.format(royalty)}</th></tr>`;
+  $("quarterlyMtdReport").innerHTML=monthly.map(row=>`<tr><td>${escapeHtml(row.month)}</td><td>${reportAmount(row.gross)}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Quarter total</th><th>${reportTotal(quarterGross)}</th></tr>`;
   $("quarterlyGrossReport").innerHTML=[
     ["Reporting period",quarterLabel],
-    ["Gross sales · 3 months",`<strong>${peso.format(quarterGross)}</strong>`],
-    ["Less: discounts",peso.format(quarterDiscounts)],
-    ["Net sales",`<strong>${peso.format(quarterNet)}</strong>`],
+    ["Gross sales · 3 months",`<strong>${reportTotal(quarterGross)}</strong>`],
+    ["Less: discounts",reportAmount(quarterDiscounts)],
+    ["Net sales",`<strong>${reportAmount(quarterNet)}</strong>`],
     ["Royalty rate",`${ROYALTY_RATE}%`],
-    ["Total royalty due",`<strong>${peso.format(royalty)}</strong>`],
+    ["Total royalty due",`<strong>${reportTotal(royalty)}</strong>`],
     ["Transactions",sales.length.toLocaleString("en-PH")]
   ].map(([label,value])=>`<tr><td>${escapeHtml(label)}</td><td>${value}</td></tr>`).join("");
-  const categories=[...categoryTotals.entries()].sort((a,b)=>b[1].net-a[1].net);
-  $("quarterlyCategoryReport").innerHTML=categories.length?categories.map(([name,total])=>`<tr><td>${escapeHtml(name)}</td><td>${total.units}</td><td>${peso.format(total.net)}</td><td>${quarterNet?`${(total.net/quarterNet*100).toFixed(1)}%`:"—"}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Total</th><th>${sales.reduce((sum,{sale})=>sum+sale.items.reduce((subtotal,item)=>subtotal+(Number(item.qty)||0),0),0)}</th><th>${peso.format(quarterNet)}</th><th>${quarterNet?"100.0%":"—"}</th></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
-  const payments=[...paymentTotals.entries()].sort((a,b)=>b[1].net-a[1].net);
-  $("quarterlyPaymentReport").innerHTML=payments.length?payments.map(([name,total])=>`<tr><td>${escapeHtml(name)}</td><td>${total.receipts}</td><td>${peso.format(total.net)}</td><td>${quarterNet?`${(total.net/quarterNet*100).toFixed(1)}%`:"—"}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Total</th><th>${sales.length}</th><th>${peso.format(quarterNet)}</th><th>${quarterNet?"100.0%":"—"}</th></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
-  $("quarterGrossSales").textContent=peso.format(quarterGross);
+  const categories=[...categoryTotals.entries()].sort((a,b)=>b[1].gross-a[1].gross);
+  $("quarterlyCategoryReport").innerHTML=categories.length?categories.map(([name,total])=>`<tr><td>${escapeHtml(name)}</td><td>${total.units}</td><td>${reportAmount(total.gross)}</td><td>${quarterGross?`${(total.gross/quarterGross*100).toFixed(1)}%`:"—"}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Total</th><th>${sales.reduce((sum,{sale})=>sum+sale.items.reduce((subtotal,item)=>subtotal+(Number(item.qty)||0),0),0)}</th><th>${reportTotal(quarterGross)}</th><th>${quarterGross?"100.0%":"—"}</th></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
+  const payments=[...paymentTotals.entries()].sort((a,b)=>b[1].gross-a[1].gross);
+  $("quarterlyPaymentReport").innerHTML=payments.length?payments.map(([name,total])=>`<tr><td>${escapeHtml(name)}</td><td>${total.receipts}</td><td>${reportAmount(total.gross)}</td><td>${quarterGross?`${(total.gross/quarterGross*100).toFixed(1)}%`:"—"}</td></tr>`).join("")+`<tr class="daily-report-total"><th>Total</th><th>${sales.length}</th><th>${reportTotal(quarterGross)}</th><th>${quarterGross?"100.0%":"—"}</th></tr>`:`<tr><td colspan="4">No sales recorded</td></tr>`;
+  $("quarterGrossSales").textContent=reportTotal(quarterGross);
   $("quarterTransactions").textContent=sales.length.toLocaleString("en-PH");
 }
 function renderReportsOverview(){
@@ -1417,9 +1422,9 @@ function renderReportsOverview(){
   $("reportInventoryUnits").textContent=totalUnits.toLocaleString("en-PH");
   $("reportInventoryValue").textContent=`${peso.format(inventoryValue)} inventory value`;
   $("dailySalesReport").innerHTML=dailyRows.length
-    ?dailyRows.map(row=>`<tr><td>${escapeHtml(row.shop.name)}</td><td>${row.sales.length}</td><td>${peso.format(row.gross)}</td><td>${peso.format(row.discounts)}</td><td>${peso.format(row.actual)}</td></tr>`).join("")
+    ?dailyRows.map(row=>`<tr><td>${escapeHtml(row.shop.name)}</td><td>${row.sales.length}</td><td>${reportAmount(row.gross)}</td><td>${reportAmount(row.discounts)}</td><td>${reportAmount(row.actual)}</td></tr>`).join("")
     :`<tr><td colspan="5">No registered shops.</td></tr>`;
-  $("dailySalesReportTotals").innerHTML=`<tr class="daily-sales-total-row"><th>Total gross sales</th><th>${totals.count}</th><th>${peso.format(totals.gross)}</th><th>${peso.format(totals.discounts)}</th><th>${peso.format(totals.actual)}</th></tr>`;
+  $("dailySalesReportTotals").innerHTML=`<tr class="daily-sales-total-row"><th>Total gross sales</th><th>${totals.count}</th><th>${reportTotal(totals.gross)}</th><th>${reportTotal(totals.discounts)}</th><th>${reportTotal(totals.actual)}</th></tr>`;
   const soldRows=dailyRows.flatMap(({shop,sales})=>sales.flatMap(sale=>sale.items.flatMap(item=>{
     const product=shop.products.find(entry=>entry.id===item.productId);
     const baseBarcode=item.categoryBarcodePrefix||product?.categoryBarcodePrefix||item.barcode||product?.barcode;
@@ -1428,10 +1433,10 @@ function renderReportsOverview(){
     return Array.from({length:units},(_,index)=>({shop,sale,item,barcode:soldBarcodes[index]||baseBarcode||"—"}));
   })));
   $("dailySalesBarcodes").innerHTML=soldRows.length
-    ?soldRows.map(({shop,sale,item,barcode})=>`<tr><td>${new Date(sale.date).toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"})}</td><td>${escapeHtml(shop.name)}</td><td>${escapeHtml(sale.id)}</td><td><code class="barcode-cell">${escapeHtml(barcode)}</code></td><td>${escapeHtml(item.name)}</td><td>1</td><td>${peso.format((Number(item.lineTotal)||0)/Math.max(1,Number(item.qty)||1))}</td></tr>`).join("")
+    ?soldRows.map(({shop,sale,item,barcode})=>`<tr><td>${new Date(sale.date).toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"})}</td><td>${escapeHtml(shop.name)}</td><td>${escapeHtml(sale.id)}</td><td><code class="barcode-cell">${escapeHtml(barcode)}</code></td><td>${escapeHtml(item.name)}</td><td>1</td><td>${reportAmount((Number(item.lineTotal)||0)/Math.max(1,Number(item.qty)||1))}</td></tr>`).join("")
     :`<tr><td colspan="7">No products sold in this date range.</td></tr>`;
   $("shopFinancialReport").innerHTML=monthlyRows.length
-    ?monthlyRows.map(row=>`<tr><td>${escapeHtml(row.shop.name)}</td><td>${peso.format(row.gross)}</td><td>${peso.format(row.discounts)}</td><td>${peso.format(row.net)}</td><td>${row.sales.length}</td></tr>`).join("")
+    ?monthlyRows.map(row=>`<tr><td>${escapeHtml(row.shop.name)}</td><td>${reportAmount(row.gross)}</td><td>${reportAmount(row.discounts)}</td><td>${reportAmount(row.net)}</td><td>${row.sales.length}</td></tr>`).join("")
     :`<tr><td colspan="5">No registered shops.</td></tr>`;
   const quarterSales=reportShops.flatMap(shop=>shop.sales.filter(sale=>{
     const saleMonth=dateKey(new Date(sale.date)).slice(0,7);
@@ -1453,7 +1458,7 @@ function renderReportsOverview(){
   });
   const totalRoyalty=monthlyStatement.reduce((sum,row)=>sum+row.royalty,0);
   const monthTotals=monthlyStatement.reduce((total,row)=>({gross:total.gross+row.gross,discounts:total.discounts+row.discounts,net:total.net+row.net}),{gross:0,discounts:0,net:0});
-  $("quarterlyFinancialReport").innerHTML=monthlyStatement.map(row=>`<tr><td>${escapeHtml(row.month)}</td><td>${peso.format(row.gross)}</td><td>${peso.format(row.discounts)}</td><td>${peso.format(row.net)}</td><td>${royaltyRate}%</td><td>${peso.format(row.royalty)}</td></tr>`).join("")+`<tr class="statement-total-row"><th>Total · Q${quarter} ${reportYear}</th><th>${peso.format(monthTotals.gross)}</th><th>${peso.format(monthTotals.discounts)}</th><th>${peso.format(monthTotals.net)}</th><th>${royaltyRate}%</th><th>${peso.format(totalRoyalty)}</th></tr>`;
+  $("quarterlyFinancialReport").innerHTML=monthlyStatement.map(row=>`<tr><td>${escapeHtml(row.month)}</td><td>${reportAmount(row.gross)}</td><td>${reportAmount(row.discounts)}</td><td>${reportAmount(row.net)}</td><td>${royaltyRate}%</td><td>${reportAmount(row.royalty)}</td></tr>`).join("")+`<tr class="statement-total-row"><th>Total · Q${quarter} ${reportYear}</th><th>${reportTotal(monthTotals.gross)}</th><th>${reportTotal(monthTotals.discounts)}</th><th>${reportTotal(monthTotals.net)}</th><th>${royaltyRate}%</th><th>${reportTotal(totalRoyalty)}</th></tr>`;
   const quarterLabel=`Q${quarter} ${reportYear} · ${new Date(reportYear,quarterStartMonth,1).toLocaleDateString("en-PH",{month:"short"})} – ${new Date(reportYear,quarterStartMonth+2,1).toLocaleDateString("en-PH",{month:"short"})}`;
   $("quarterlyCaption").textContent=quarterLabel;
   renderQuarterlySalesReport(reportShops,reportYear,quarter,quarterStartMonth,quarterStart,quarterEnd);
@@ -1465,17 +1470,18 @@ function renderReportsOverview(){
       const stock=Number(product.stock)||0;
       const actualStock=Number(product.actualStock)||0;
       const unaccounted=actualStock!==stock;
-      const status=unaccounted?"Unaccounted":stock===0?"Sold":"In stock";
+      const stockStatus=stock===0?"Sold":"In stock";
+      const statusMarkup=`<span class="inventory-status ${stock===0?"out":"in"}">${stockStatus}</span>${unaccounted?` <span class="inventory-warning" aria-label="Warning">⚠</span><span class="inventory-status unaccounted">Unaccounted</span>`:""}`;
       const unaccountedUnits=(product.unitBarcodes||[]).filter(unit=>unit.status==="unaccounted");
       const unaccountedBarcodes=unaccountedUnits.length
         ?unaccountedUnits.map(unit=>`<code class="barcode-cell" title="${unit.systemTracked===false?"Extra physical unit not in system stock":"Missing expected unit"}">${escapeHtml(unit.barcode)}</code>`).join(" ")
         :"—";
       const lastUpdated=product.updatedAt?new Date(product.updatedAt).toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"}):"—";
-      return `<tr class="${unaccounted?"unaccounted-row":""}"><td>${escapeHtml(shop.name)}</td><td>PRD-${escapeHtml(product.id.slice(-6).toUpperCase())}</td><td><code class="barcode-cell">${escapeHtml(product.barcode||"—")}</code></td><td>${escapeHtml(product.name)}</td><td>${escapeHtml(product.category)}</td><td>${stock}</td><td>${actualStock}</td><td>${unaccounted?'<span class="inventory-warning" aria-label="Warning">⚠</span>':""}<span class="inventory-status ${unaccounted?"unaccounted":stock===0?"out":"in"}">${status}</span></td><td>${unaccountedBarcodes}</td><td>${lastUpdated}</td><td>${soldByShop.get(shop.id)?.get(product.id)||soldByShop.get(shop.id)?.get(product.name)||0}</td><td>${peso.format(Number(product.price)||0)}</td><td>${peso.format(stock*(Number(product.price)||0))}</td></tr>`;
+      return `<tr class="${unaccounted?"unaccounted-row":""}"><td>${escapeHtml(shop.name)}</td><td>PRD-${escapeHtml(product.id.slice(-6).toUpperCase())}</td><td><code class="barcode-cell">${escapeHtml(product.barcode||"—")}</code></td><td>${escapeHtml(product.name)}</td><td>${escapeHtml(product.category)}</td><td>${stock}</td><td>${actualStock}</td><td>${statusMarkup}</td><td>${unaccountedBarcodes}</td><td>${lastUpdated}</td><td>${soldByShop.get(shop.id)?.get(product.id)||soldByShop.get(shop.id)?.get(product.name)||0}</td><td>${peso.format(Number(product.price)||0)}</td><td>${peso.format(stock*(Number(product.price)||0))}</td></tr>`;
     }).join("")
     :`<tr><td colspan="13">No inventory records for these shops.</td></tr>`;
   $("supportingDocumentsReport").innerHTML=receipts.length
-    ?receipts.map(({shop,sale})=>`<tr><td>${escapeHtml(shop.name)}</td><td>${escapeHtml(sale.id)}</td><td>${new Date(sale.date).toLocaleString("en-PH")}</td><td>${escapeHtml(sale.paymentMethod||"")}</td><td>${peso.format(Number(sale.total)||0)}</td><td><button class="small-btn" data-report-receipt="${escapeHtml(shop.id)}|${escapeHtml(sale.id)}">View official receipt</button></td></tr>`).join("")
+    ?receipts.map(({shop,sale})=>`<tr><td>${escapeHtml(shop.name)}</td><td>${escapeHtml(sale.id)}</td><td>${new Date(sale.date).toLocaleString("en-PH")}</td><td>${escapeHtml(sale.paymentMethod||"")}</td><td>${reportAmount(Number(sale.total)||0)}</td><td><button class="small-btn" data-report-receipt="${escapeHtml(shop.id)}|${escapeHtml(sale.id)}">View official receipt</button></td></tr>`).join("")
     :`<tr><td colspan="6">No supporting receipts for this date.</td></tr>`;
   document.querySelectorAll("[data-report-receipt]").forEach(button=>button.onclick=()=>{
     const [shopId,saleId]=button.dataset.reportReceipt.split("|");
@@ -1682,7 +1688,9 @@ function selectAuthRole(role){
   $("confirmPassword").required=authMode==="signup";
   $("authSubmit").innerHTML=authMode==="signup"?"Create account <span aria-hidden=\"true\">→</span>":`Log in as ${isShopOwner?"Shop Owner":"RGO"} <span aria-hidden="true">→</span>`;
   $("demoCredentials").classList.toggle("hidden",authMode==="signup");
-  $("demoCredentials").textContent=isShopOwner?"Demo: shopowner / owner123":"Demo: admin / admin123";
+  $("demoUsername").textContent=isShopOwner?"shopowner":"admin";
+  $("demoPassword").textContent=isShopOwner?"owner123":"admin123";
+  $("demoUserCode").textContent=isShopOwner?"PUP-SOUVENIR-01":"PUP-RGO-01";
   $("authUsername").value="";
   $("authPassword").value="";
   $("confirmPassword").value="";
@@ -1736,7 +1744,9 @@ function updateLoginTabs(){
   $("loginSubmit").innerHTML=isSignup?"Create account <span aria-hidden=\"true\">→</span>":"Log in <span aria-hidden=\"true\">→</span>";
   $("forgotPasswordBtn").classList.toggle("hidden",isSignup);
   $("demoCredentials").classList.toggle("hidden",isSignup);
-  $("demoCredentials").textContent=isShop?"Demo: shopowner / owner123 · Code: PUP-SOUVENIR-01":"Demo: admin / admin123 · Code: PUP-RGO-01";
+  $("demoUsername").textContent=isShop?"shopowner":"admin";
+  $("demoPassword").textContent=isShop?"owner123":"admin123";
+  $("demoUserCode").textContent=isShop?"PUP-SOUVENIR-01":"PUP-RGO-01";
   $("authModeToggle").textContent=isSignup?"Back to log in":`Create ${isShop?"a":"an"} ${roleName} account`;
   document.querySelectorAll("[data-auth-tab]").forEach(button=>{
     const active=button.dataset.authTab===(isShop?"vendor":"admin");
@@ -1813,7 +1823,7 @@ $("downloadFinancialReport").onclick=()=>downloadReportCsv("quarterlyFinancialRe
 $("downloadDailySalesExcel").onclick=downloadDailySalesExcel;
 document.querySelectorAll("[data-admin-view]").forEach(button=>button.onclick=()=>activateAdminView(button.dataset.adminView));
 ["sidebarAddShop","overviewAddShop"].forEach(id=>$(id).onclick=()=>selectShop("__add_shop__"));
-$("documentsBtn").onclick=()=>{renderDocuments("staff");openModal("staffDocumentsModal")};
+$("RemittanceBtn").onclick=()=>{renderDocuments("staff");openModal("staffDocumentsModal")};
 $("openSalesHistory").onclick=()=>{renderSales();openModal("salesModal")};
 $("manageShopInventory").onclick=()=>{if(state.reportShopId==="__all_shops__"){showToast("Select a shop before managing its products");return}renderInventory();openModal("inventoryModal")};
 $("forgotPasswordBtn").onclick=()=>{const error=$("loginError");error.textContent="Demo password recovery is not available. Contact your system administrator.";error.classList.remove("hidden")};
@@ -1846,7 +1856,7 @@ window.addEventListener("storage",event=>{
 function updateClock(){els.clock.textContent=new Date().toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short"})}setInterval(updateClock,1000);updateClock();
 renderShopSelector();
 saveData();
-renderCategories();renderProducts();renderRegisteredProducts();renderCart();renderInventory();renderSales();
+renderCategories();renderProducts();renderCart();renderInventory();renderSales();
 updateLoginTabs();
 renderAccounts();
 applyRole(state.role);
