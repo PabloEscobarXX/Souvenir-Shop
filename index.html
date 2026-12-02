@@ -22,10 +22,10 @@
         <div id="loginRoleHint" class="login-role-hint">Shop account</div>
         <label for="loginUsername">Email or username</label>
         <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="Enter your email or username" required />
-        <label for="loginUserCode">Unique user code</label>
-        <input id="loginUserCode" name="userCode" type="password" autocomplete="off" placeholder="Enter your unique user code" required />
         <label for="loginPassword">Password</label>
         <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        <label for="loginUserCode">Unique user code</label>
+        <input id="loginUserCode" name="userCode" type="password" autocomplete="off" placeholder="Enter your unique user code" required />
         <button id="forgotPasswordBtn" class="forgot-password" type="button">Forgot password?</button>
         <div id="confirmPasswordField" class="login-confirm-field hidden">
           <label for="confirmPassword">Confirm password</label>
@@ -33,7 +33,11 @@
         </div>
         <p id="loginError" class="login-error hidden" role="alert"></p>
         <button id="loginSubmit" class="login-submit" type="submit">Log in <span aria-hidden="true">→</span></button>
-        <small id="demoCredentials" class="credential-note">Demo: shopowner / owner123</small>
+        <div id="demoCredentials" class="credential-note demo-credentials" aria-label="Demo credentials">
+          <span><strong>Username:</strong> <code id="demoUsername">shopowner</code></span>
+          <span><strong>Password:</strong> <code id="demoPassword">owner123</code></span>
+          <span><strong>Code:</strong> <code id="demoUserCode">PUP-SOUVENIR-01</code></span>
+        </div>
         <button id="authModeToggle" class="auth-mode-toggle" type="button">Create a Shop account</button>
       </form>
       <p class="prototype-note">Demo access only. For real accounts, use secure authentication on a backend.</p>
@@ -54,7 +58,7 @@
         <span class="role-badge" id="roleBadge"></span>
         <button id="inventoryBtn" class="secondary icon-action">📦 Inventory</button>
         <button id="salesBtn" class="secondary icon-action">📈 Sales</button>
-        <button id="documentsBtn" class="secondary icon-action">▱ Documents</button>
+        <button id="RemittanceBtn" class="secondary icon-action">▱ Remittance</button>
         <button id="logoutBtn" class="secondary icon-action">Log out</button>
       </div>
     </header>
@@ -71,7 +75,7 @@
         <button class="admin-nav" type="button" data-admin-view="sales"><span>↗</span> Daily sales</button>
         <button class="admin-nav" type="button" data-admin-view="inventory"><span>▤</span> Inventory</button>
         <button class="admin-nav" type="button" data-admin-view="reports"><span>▧</span> Financial reports</button>
-        <button class="admin-nav" type="button" data-admin-view="documents"><span>▱</span> Documents</button>
+        <button class="admin-nav" type="button" data-admin-view="remittance"><span>▱</span> Remittance</button>
         <button class="admin-nav" type="button" data-admin-view="users"><span>♙</span> User management</button>
         <button class="admin-nav" type="button" data-admin-view="settings"><span>⚙</span> System settings</button>
         <div class="sidebar-footer"><span class="sidebar-avatar">R</span><span><strong>Resource Generation</strong><small>Office administrator</small></span></div>
@@ -89,13 +93,11 @@
         <section class="admin-view active" data-admin-panel="home" aria-label="Admin dashboard overview">
           <div class="admin-welcome-banner">
             <div><span class="welcome-kicker">SIN TALAAN · CENTRAL MONITORING</span><h3>Good day, Administrator</h3><p>Here’s what’s happening across your shops today.</p></div>
-            <div class="banner-date"><span>REPORTING DATE</span><strong id="dashboardDate">Today</strong></div>
           </div>
           <div class="admin-stat-grid">
             <article class="admin-stat"><div class="stat-top"><span>Registered shops</span><span class="stat-icon burgundy">⌂</span></div><strong id="dashShopCount">0</strong><small><span class="stat-note">Across PUP campuses</span></small></article>
             <article class="admin-stat"><div class="stat-top"><span>Total products</span><span class="stat-icon gold">▦</span></div><strong id="dashProductCount">0</strong><small><span class="stat-note">Registered in inventory</span></small></article>
-            <article class="admin-stat"><div class="stat-top"><span>Sales today</span><span class="stat-icon green">₱</span></div><strong id="dashSalesToday">₱0</strong><small><span class="stat-note" id="dashTransactionsToday">0 transactions</span></small></article>
-            <article class="admin-stat"><div class="stat-top"><span>Inventory alerts</span><span class="stat-icon amber">!</span></div><strong id="dashInventoryAlerts">0</strong><small><span class="stat-note">Low stock or unaccounted</span></small></article>
+            <article class="admin-stat"><div class="stat-top"><span>Inventory alerts</span><span class="stat-icon amber">!</span></div><strong id="dashInventoryAlerts">0</strong><small><span class="stat-note">Unaccounted inventory</span></small></article>
             <article class="admin-stat"><div class="stat-top"><span>Pending reports</span><span class="stat-icon slate">▤</span></div><strong id="dashPendingReports">0</strong><small><span class="stat-note">Awaiting submission</span></small></article>
           </div>
 
@@ -107,7 +109,7 @@
               <div class="chart-legend"><span class="chart-legend-swatch"></span><span>Gross sales</span></div>
             </section>
             <section class="admin-card notifications-card">
-              <div class="admin-card-heading"><div><h3>Recent activities</h3><p>Latest sales recorded across shops</p></div><span class="card-more">•••</span></div>
+              <div class="admin-card-heading"><div><h3>Recent activities</h3><p>Official receipt uploads and inventory stock additions</p></div><span class="card-more">•••</span></div>
               <div class="reminder-list activity-list" id="adminReminderList"></div>
               <button type="button" class="text-action" data-admin-view="sales">View daily sales <span>→</span></button>
             </section>
@@ -150,8 +152,6 @@
         <section class="admin-view" data-admin-panel="inventory">
           <div class="admin-stat-grid inventory-stat-grid">
             <article class="admin-stat"><div class="stat-top"><span>Products in stock</span><span class="stat-icon green">✓</span></div><strong id="dashInStock">0</strong><small>Available for sale</small></article>
-            <article class="admin-stat"><div class="stat-top"><span>Low stock alerts</span><span class="stat-icon amber">!</span></div><strong id="dashLowStock">0</strong><small>5 units or fewer</small></article>
-            <article class="admin-stat"><div class="stat-top"><span>Out of stock</span><span class="stat-icon burgundy">×</span></div><strong id="dashOutStock">0</strong><small>Restock recommended</small></article>
             <article class="admin-stat"><div class="stat-top"><span>Unaccounted</span><span class="stat-icon amber">⚠</span></div><strong id="dashUnaccounted">0</strong><small>Needs review</small></article>
           </div>
           <section class="admin-card admin-table-card">
@@ -166,13 +166,13 @@
           </section>
           <section class="daily-sales-report-sheet quarterly-sales-report-sheet" id="quarterlySalesReportSheet" aria-label="Quarterly sales report">
             <header class="daily-report-header">
-              <div class="daily-report-title"><h2>QUARTERLY SALES REPORT</h2><p id="quarterlyReportCaption">Selected quarter</p><p id="royaltyPaymentDate">Royalty payment date: Not recorded</p><p>Royalty rate: 5%</p><p>Amounts in PHP</p></div>
+              <div class="daily-report-title"><h2>QUARTERLY SALES REPORT</h2><p id="quarterlyReportCaption">Selected quarter</p><p>Royalty rate: 5%</p><p>₱ Amounts in PHP</p></div>
             </header>
             <div class="daily-report-grid">
-              <section class="daily-report-section"><h3>Monthly sales breakdown</h3><table><thead><tr><th>Month</th><th>Gross sales</th><th>Net sales</th><th>Royalty · 5%</th></tr></thead><tbody id="quarterlyMtdReport"></tbody></table></section>
+              <section class="daily-report-section"><h3>Monthly sales breakdown</h3><table><thead><tr><th>Month</th><th>Gross sales</th></tr></thead><tbody id="quarterlyMtdReport"></tbody></table></section>
               <section class="daily-report-section"><h3>Quarter gross sales · 3 months</h3><table><tbody id="quarterlyGrossReport"></tbody></table></section>
-              <section class="daily-report-section"><h3>Sales by category</h3><table><thead><tr><th>Category</th><th>Units</th><th>Net sales</th><th>Share</th></tr></thead><tbody id="quarterlyCategoryReport"></tbody></table></section>
-              <section class="daily-report-section"><h3>Payment method</h3><table><thead><tr><th>Method</th><th>Official receipts</th><th>Net sales</th><th>Share</th></tr></thead><tbody id="quarterlyPaymentReport"></tbody></table></section>
+              <section class="daily-report-section"><h3>Sales by category</h3><table><thead><tr><th>Category</th><th>Units</th><th>Gross sales</th><th>Share</th></tr></thead><tbody id="quarterlyCategoryReport"></tbody></table></section>
+              <section class="daily-report-section"><h3>Payment method</h3><table><thead><tr><th>Method</th><th>Official receipts</th><th>Gross sales</th><th>Share</th></tr></thead><tbody id="quarterlyPaymentReport"></tbody></table></section>
             </div>
             <footer class="daily-report-signatures"><span>Prepared by: __________________　 Signature: __________________</span><span>Reviewed by: __________________　 Signature: __________________</span></footer>
           </section>
@@ -202,14 +202,14 @@
           </section>
         </section>
 
-        <section class="admin-view" data-admin-panel="documents">
+        <section class="admin-view" data-admin-panel="remittance">
           <section class="admin-card document-upload-card">
-            <div><span class="stat-icon burgundy">↥</span><h3>Supporting documents</h3><p>Store proof of purchase, remittance documents, official receipts, and other shop documents in this browser.</p></div>
-            <div class="document-upload-actions"><label for="documentCategory" class="visually-hidden">Document category</label><select id="documentCategory"><option>Proof of Purchase</option><option>Remittance Documents</option><option>Official Receipts</option><option>Other Documents</option></select><label class="upload-button" for="documentFile">＋ Upload document</label></div>
+            <div><span class="stat-icon burgundy">↥</span><h3>Remittance</h3><p>Store official receipts and proof of purchase for remittance records in this browser.</p></div>
+            <div class="document-upload-actions"><label for="documentCategory" class="visually-hidden">Remittance category</label><select id="documentCategory"><option>Official Receipts</option><option>Proof of Purchase</option></select><label class="upload-button" for="documentFile">＋ Upload remittance</label></div>
             <input id="documentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" class="visually-hidden" />
           </section>
           <section class="admin-card admin-table-card">
-            <div class="admin-card-heading"><div><h3>Document library</h3><p>PDF, JPG, PNG, and DOCX · 2 MB maximum per file, stored in this browser.</p></div><label class="document-filter-label" for="documentCategoryFilter">Category</label><select id="documentCategoryFilter"><option value="all">All documents</option><option>Proof of Purchase</option><option>Remittance Documents</option><option>Official Receipts</option><option>Other Documents</option></select></div>
+            <div class="admin-card-heading"><div><h3>Remittance library</h3><p>PDF, JPG, PNG, and DOCX · 2 MB maximum per file, stored in this browser.</p></div><label class="document-filter-label" for="documentCategoryFilter">Category</label><select id="documentCategoryFilter"><option value="all">All remittance files</option><option>Official Receipts</option><option>Proof of Purchase</option></select></div>
             <div class="table-wrap"><table><thead><tr><th>File name</th><th>Category</th><th>Date uploaded</th><th>Shop</th><th>Actions</th></tr></thead><tbody id="documentsTable"></tbody></table></div>
           </section>
         </section>
@@ -261,7 +261,6 @@
 
         <div class="vendor-tabs" role="tablist" aria-label="Shop tools">
           <button class="vendor-tab active" id="posTab" type="button" role="tab" aria-selected="true" aria-controls="posView">Point of Sale</button>
-          <button class="vendor-tab" id="registeredProductsTab" type="button" role="tab" aria-selected="false" aria-controls="registeredProductsView">Registered Products <span id="registeredProductsCount">0</span></button>
           <button class="vendor-tab" id="shopFinancialReportsTab" type="button" role="tab" aria-selected="false" aria-controls="shopFinancialReportsView">Financial Reports</button>
         </div>
 
@@ -290,13 +289,6 @@
         <div id="productGrid" class="product-grid"></div>
         </div>
 
-        <section id="registeredProductsView" class="vendor-view registered-products-view" role="tabpanel" aria-labelledby="registeredProductsTab" hidden>
-          <div class="registered-products-heading"><div><h3>Registered products</h3><p>Manage your shop’s product catalog, unique barcodes, system stock, and actual counts.</p></div><button id="registeredAddProduct" type="button" class="primary">＋ Add product</button></div>
-          <div class="registered-products-search"><span aria-hidden="true">⌕</span><label for="registeredProductSearch" class="visually-hidden">Search registered products</label><input id="registeredProductSearch" type="search" placeholder="Search name, category, or barcode..." /></div>
-          <div class="table-wrap registered-products-table"><table><thead><tr><th>Catalog barcode</th><th>Product</th><th>Category</th><th>Price</th><th>System stock</th><th>Actual count</th><th>Status</th><th>Actions</th></tr></thead><tbody id="registeredProductsTable"></tbody></table></div>
-          <p class="registered-products-note">Catalog codes identify products (Magnets A00000, Keychains B00000, Decor C00000, etc.). Each stocked unit has its own sequential barcode, such as A000001, A000002. Scan the unit barcode at checkout; mark missing unit labels as Unaccounted in Inventory so RGO can review the exact code.</p>
-        </section>
-
         <section id="shopFinancialReportsView" class="vendor-view shop-financial-reports-view" role="tabpanel" aria-labelledby="shopFinancialReportsTab" hidden>
           <div class="registered-products-heading"><div><h3>Quarterly financial statement</h3><p>Your shop’s sales, discounts, net sales, and royalty summary.</p></div></div>
           <div class="shop-report-controls">
@@ -304,7 +296,7 @@
             <label for="shopFinancialReportQuarter">Quarter<select id="shopFinancialReportQuarter"><option value="1">1st Quarter</option><option value="2">2nd Quarter</option><option value="3">3rd Quarter</option><option value="4">4th Quarter</option></select></label>
           </div>
           <section class="daily-sales-report-sheet quarterly-sales-report-sheet shop-quarterly-report-sheet" aria-label="Shop quarterly financial statement">
-            <header class="daily-report-header"><div class="daily-report-title"><h2>QUARTERLY FINANCIAL STATEMENT</h2><p id="shopQuarterlyReportCaption">Selected quarter</p><p id="shopRoyaltyPaymentDate">Royalty payment date: Not recorded</p><p>Amounts in PHP</p></div></header>
+            <header class="daily-report-header"><div class="daily-report-title"><h2>QUARTERLY FINANCIAL STATEMENT</h2><p id="shopQuarterlyReportCaption">Selected quarter</p><p>Amounts in PHP</p></div></header>
             <div class="table-wrap"><table><thead><tr><th>Month</th><th>Gross sales</th><th>Discounts</th><th>Net sales</th><th>Royalty · 5%</th></tr></thead><tbody id="shopQuarterlyFinancialReport"></tbody></table></div>
             <div class="table-wrap"><table><tbody id="shopQuarterlyTotals"></tbody></table></div>
           </section>
@@ -400,9 +392,9 @@
 
   <div id="staffDocumentsModal" class="modal hidden">
     <div class="modal-card large">
-      <div class="modal-header"><div><span class="eyebrow">SHOP WORKSPACE</span><h2>Supporting documents</h2></div><button class="icon-btn" data-close="staffDocumentsModal" type="button">✕</button></div>
-      <div class="staff-document-upload"><label for="staffDocumentCategory">Category</label><select id="staffDocumentCategory"><option>Proof of Purchase</option><option>Remittance Documents</option><option>Official Receipts</option><option>Other Documents</option></select><label class="upload-button" for="staffDocumentFile">＋ Upload document</label><input id="staffDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" class="visually-hidden" /></div>
-      <p class="report-help">PDF, JPG, PNG, and DOCX · 2 MB maximum per file. Documents are stored in this browser.</p>
+      <div class="modal-header"><div><span class="eyebrow">SHOP WORKSPACE</span><h2>Remittance</h2></div><button class="icon-btn" data-close="staffDocumentsModal" type="button">✕</button></div>
+      <div class="staff-document-upload"><label for="staffDocumentCategory">Category</label><select id="staffDocumentCategory"><option>Official Receipts</option><option>Proof of Purchase</option></select><label class="upload-button" for="staffDocumentFile">＋ Upload remittance</label><input id="staffDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" class="visually-hidden" /></div>
+      <p class="report-help">PDF, JPG, PNG, and DOCX · 2 MB maximum per file. Remittance files are stored in this browser.</p>
       <div class="table-wrap"><table><thead><tr><th>File name</th><th>Category</th><th>Date uploaded</th><th>Actions</th></tr></thead><tbody id="staffDocumentsTable"></tbody></table></div>
     </div>
   </div>
@@ -423,8 +415,8 @@
         <div class="product-barcode-field"><label for="productBarcode">Catalog barcode / item code</label><div><input id="productBarcode" inputmode="text" autocomplete="off" placeholder="e.g. A00000" /><button id="generateBarcodeBtn" type="button" class="secondary">Generate</button></div></div>
         <div><label for="productPrice">Price</label><input id="productPrice" type="number" required min="0" step="0.01" placeholder="0.00" /></div>
         <div><label for="productCost">Unit cost (optional)</label><input id="productCost" type="number" min="0" step="0.01" placeholder="Not recorded" /></div>
-        <div><label for="productStock">Initial stock units</label><input id="productStock" type="number" required min="0" step="1" placeholder="0" /></div>
-        <div><label for="productActualStock">Initial physical count</label><input id="productActualStock" type="number" required min="0" step="1" placeholder="0" /></div>
+        <div><label for="productStock">Units in stock</label><input id="productStock" type="number" required min="0" step="1" placeholder="0" /></div>
+        <div><label for="productActualStock">Physical count</label><input id="productActualStock" type="number" required min="0" step="1" placeholder="0" /></div>
         <div class="form-actions">
           <button class="primary" type="submit">Save Product</button>
           <button class="secondary" type="button" id="resetProductForm">Reset</button>
