@@ -1,0 +1,94 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.maintenance-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255, 255, 255, .12), transparent 25%),
+    radial-gradient(circle at 85% 80%, rgba(212, 175, 55, .12), transparent 22%),
+    #781f2c;
+}
+
+.maintenance-card {
+  width: min(520px, 100%);
+  padding: 48px 42px 38px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .10);
+  box-shadow: 0 24px 70px rgba(49, 5, 12, .30);
+  color: #fff;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.maintenance-icon {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .10);
+  font-size: 32px;
+}
+
+.maintenance-kicker {
+  display: block;
+  margin-bottom: 8px;
+  color: #f0cf70;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+
+.maintenance-card h1 {
+  margin: 0 0 12px;
+  color: #fff;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+
+.maintenance-card p {
+  margin: 0;
+  color: rgba(255, 255, 255, .82);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.maintenance-divider {
+  width: 52px;
+  height: 3px;
+  margin: 24px auto 16px;
+  border-radius: 999px;
+  background: #d4af37;
+}
+
+.maintenance-card small {
+  color: rgba(255, 255, 255, .68);
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .maintenance-card {
+    padding: 38px 24px 32px;
+  }
+
+  .maintenance-card h1 {
+    font-size: 30px;
+  }
+
+  .maintenance-card p {
+    font-size: 14px;
+  }
+}
