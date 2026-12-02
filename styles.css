@@ -3,7 +3,7 @@
 --accent:#852332;--accent2:#d7a65a;--navy:#781f2c;--green:#2b8a6e;--red:#d9534f;
 --shadow:0 14px 40px rgba(91,26,39,.1)
 }
-body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+body{margin:0;font-family:Arial Narrow, sans-serif;background:var(--paper);color:var(--ink)}
 button,input,select{font:inherit}button{cursor:pointer}.app-shell{min-height:100vh}
 .topbar{height:82px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .brand-wrap{display:flex;align-items:center;gap:12px}.brand-mark{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#a94250);color:#fff;font-weight:900;font-size:22px;box-shadow:0 8px 20px rgba(133,35,50,.25)}
@@ -58,7 +58,7 @@ button,input,select{font:inherit}button{cursor:pointer}.app-shell{min-height:100
 .login-card:before{content:"";position:absolute;inset:0 0 auto;height:12px;background:#781f2c}
 .login-heading{text-align:center;margin:0 0 22px}.login-heading h1{margin:0;color:#852332;font-size:28px;font-weight:800;letter-spacing:-.03em}.login-heading p{margin:8px 0 0;color:#737b8a;font-size:14px}
 .login-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:26px;border-radius:999px;background:#f2f3f6}.login-tab{min-width:0;border:0;border-radius:999px;padding:10px 5px;background:transparent;color:#667085;font-size:12px;font-weight:700;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}.login-tab:hover{color:#852332}.login-tab.active{background:#852332;color:#fff;box-shadow:0 3px 8px rgba(133,35,50,.2)}
-.login-form{display:grid;gap:8px}.login-role-hint{margin:-8px 0 3px;color:#8a2636;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.login-form label{margin-top:2px;color:#273142;font-size:13px;font-weight:650}.login-form input{width:100%;height:48px;padding:0 13px;border:1px solid #d8dde7;border-radius:11px;background:#fff;color:#172033;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}.login-form input::placeholder{color:#a0a6b2}.login-form input:focus{border-color:#9b3443;box-shadow:0 0 0 3px rgba(133,35,50,.1)}.login-confirm-field{display:grid;gap:8px}.login-form .login-error{padding:9px 10px;border-radius:9px;background:#fff0ee;color:#b33a35;font-size:12px;line-height:1.45}.login-form .login-submit{height:46px;justify-content:center;gap:10px;margin-top:8px;border-radius:11px;background:#852332;font-size:14px}.login-form .login-submit:hover{background:#6e1c29;transform:translateY(-1px)}.login-form .credential-note{margin-top:1px;text-align:center;color:#818897;font-size:11px}.login-card>.prototype-note{display:block;margin:20px 0 0;text-align:center;color:#858b97;font-size:10px;line-height:1.5}
+.login-form{display:grid;gap:8px}.login-role-hint{margin:-8px 0 3px;color:#8a2636;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.login-form label{margin-top:2px;color:#273142;font-size:13px;font-weight:650}.login-form input{width:100%;height:48px;padding:0 13px;border:1px solid #d8dde7;border-radius:11px;background:#fff;color:#172033;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}.login-form input::placeholder{color:#a0a6b2}.login-form input:focus{border-color:#9b3443;box-shadow:0 0 0 3px rgba(133,35,50,.1)}.login-confirm-field{display:grid;gap:8px}.login-form .login-error{padding:9px 10px;border-radius:9px;background:#fff0ee;color:#b33a35;font-size:12px;line-height:1.45}.login-form .login-submit{height:46px;justify-content:center;gap:10px;margin-top:8px;border-radius:11px;background:#852332;font-size:14px}.login-form .login-submit:hover{background:#6e1c29;transform:translateY(-1px)}.login-form .credential-note{margin-top:1px;text-align:center;color:#818897;font-size:11px}.demo-credentials{display:grid;grid-template-columns:1fr;gap:4px;padding:9px 10px;border:1px solid #eceef3;border-radius:9px;background:#fafbfc;text-align:center}.demo-credentials span{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}.demo-credentials strong{color:#657080}.demo-credentials code{font-family:Georgia,"Times New Roman",serif;font-size:11px;font-weight:800;color:#852332}.login-card>.prototype-note{display:block;margin:20px 0 0;text-align:center;color:#858b97;font-size:10px;line-height:1.5}
 @media(max-width:480px){.login-screen{padding:0;place-items:stretch;background:#781f2c}.login-card{width:100%;min-height:100vh;min-height:100svh;padding:46px 24px 28px;box-shadow:none}.login-tabs{margin-bottom:28px}.login-tab{font-size:11px}.login-heading h1{font-size:27px}}
 
 :root{--accent:#800000;--navy:#800000;--accent2:#d4af37;--paper:#f5f6f8;--line:#e7e8ec;--ink:#25242b;--muted:#777984;--shadow:0 12px 32px rgba(27,30,39,.06)}
@@ -223,3 +223,72 @@ body{background:#f5f6f8;color:#292830}
 .shop-account .modal-card{color:#111;font-size:15px}
 .shop-account .modal-card h2,.shop-account .modal-card h3,.shop-account .modal-card label,.shop-account .modal-card .eyebrow{color:#111}
 .shop-account .modal-card input,.shop-account .modal-card select{color:#111;font-size:15px}
+
+/* Readability scale */
+body{font-size:16px}
+.brand-wrap p,.date-chip,.eyebrow,.toolbar p,.cart-counter,
+.category-pill,.stock-badge,.payment-box>label,.change-card,
+.small-btn,.report-help,.credential-note,.prototype-note{font-size:13px}
+.brand-wrap h1,.vendor-tab,.filter-btn,.pay-method,.login-tab,
+.login-form label,.login-form input,.login-submit,.auth-mode,
+.shop-selector label,.add-shop-form label,.sales-period label,
+.report-date-control label,.payment-reminder-form label,
+.document-upload-card p,.document-filter-label,.staff-document-upload>label,
+.report-input-grid label,.activity-row p,.reminder-item p,
+.managed-shop-card>p,.managed-shop-meta,.shop-archive-button,
+.outline-button,.text-action,.chart-legend,.chart-summary span,
+.admin-card-heading p,.admin-stat small,.stat-top,.sidebar-footer strong,
+.sidebar-footer small,.sidebar-label,.admin-nav,.admin-shop-link,
+.archived-shop-link,.sidebar-empty,.report-actions .primary,
+.report-actions .secondary,.document-actions .small-btn{font-size:12px}
+.admin-page-heading p,.welcome-kicker,.banner-date span,
+.admin-stat small,.admin-card-heading h3,.managed-shop-card h4,
+.activity-row strong,.activity-amount,.reminder-item strong,
+.admin-report-metrics span,.admin-report-metrics small,
+.royalty-summary span,.royalty-summary strong,.quarterly-stats span,
+.quarterly-stats strong,.document-upload-card h3,.document-filter-label+select,
+.document-upload-actions select,.staff-document-upload select,
+.inventory-status,.payment-status,.unit-status-label,.barcode-cell,
+.cart-item-name,.cart-item-price,.remove-btn,.summary-row,
+.grand-total,.checkout-btn,.product-form label,.product-form input,
+.table-wrap table,table,td,th,.report-date-control input,
+.report-controls input,.report-controls select,.payment-reminder-form input,
+.payment-reminder-form select,.payment-reminder-form button{font-size:13px}
+.table-wrap th{font-size:10px}
+.table-wrap td{line-height:1.35}
+.admin-nav{font-size:13px}
+.admin-card-heading h3{font-size:15px}
+.admin-card-heading p{font-size:12px}
+.admin-page-heading h2{font-size:26px}
+.admin-page-heading p{font-size:13px}
+.admin-stat>strong{font-size:27px}
+.stat-top{font-size:12px}
+.managed-shop-card h4{font-size:13px}
+.activity-row strong,.reminder-item strong{font-size:11px}
+.activity-row p,.reminder-item p{font-size:11px}
+.product-info h3{font-size:18px}
+.cart-item-name{font-size:14px}
+.cart-item-price{font-size:13px}
+.checkout-btn{font-size:15px}
+.daily-report-business p,.daily-report-title p,
+.daily-report-section h3,.daily-report-section table,
+.daily-report-section th,.daily-report-section td,
+.daily-report-notes,.daily-report-signatures{font-size:11px}
+.daily-report-section th,.daily-report-section td{font-size:11px}
+.daily-report-title h2{font-size:21px}
+.daily-report-signatures{font-size:10px}
+.login-form label,.login-form input,.credential-note,
+.demo-credentials code,.prototype-note{font-size:13px}
+.login-form .login-submit,.login-tab,.auth-mode-toggle,
+.forgot-password{font-size:12px}
+
+@media(max-width:620px){
+  .admin-page-heading h2{font-size:22px}
+  .admin-card-heading h3{font-size:14px}
+  .admin-card-heading p,.admin-page-heading p{font-size:11px}
+  .table-wrap th{font-size:9px}
+  .table-wrap td{font-size:12px}
+  .daily-report-section th,.daily-report-section td{font-size:9px}
+  .daily-report-title h2{font-size:16px}
+  .daily-report-business h1{font-size:17px}
+}
