@@ -3,7 +3,7 @@
 --accent:#852332;--accent2:#d7a65a;--navy:#781f2c;--green:#2b8a6e;--red:#d9534f;
 --shadow:0 14px 40px rgba(91,26,39,.1)
 }
-body{margin:0;font-family:Arial Narrow, sans-serif;background:var(--paper);color:var(--ink)}
+body{margin:0;font-family:Gill Sans, sans-serif;background:var(--paper);color:var(--ink)}
 button,input,select{font:inherit}button{cursor:pointer}.app-shell{min-height:100vh}
 .topbar{height:82px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .brand-wrap{display:flex;align-items:center;gap:12px}.brand-mark{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#a94250);color:#fff;font-weight:900;font-size:22px;box-shadow:0 8px 20px rgba(133,35,50,.25)}
