@@ -1,16 +1,18 @@
 const DEFAULT_PRODUCTS = [
-  { id: crypto.randomUUID(), name: "Manila Ref Magnet", category: "Magnets", barcode: "A00000", categoryBarcodePrefix: "A00000", price: 120, stock: 25, image: "assets/magnet.svg" },
-  { id: crypto.randomUUID(), name: "Philippines Keychain", category: "Keychains", barcode: "B00000", categoryBarcodePrefix: "B00000", price: 80, stock: 30, image: "assets/keychain.svg" },
-  { id: crypto.randomUUID(), name: "Jeepney Miniature", category: "Decor", barcode: "C00000", categoryBarcodePrefix: "C00000", price: 350, stock: 12, image: "assets/jeepney.svg" },
-  { id: crypto.randomUUID(), name: "I ❤️ Manila Shirt", category: "Shirts", barcode: "D00000", categoryBarcodePrefix: "D00000", price: 450, stock: 18, image: "assets/shirt.svg" },
-  { id: crypto.randomUUID(), name: "Woven Coin Purse", category: "Bags", barcode: "E00000", categoryBarcodePrefix: "E00000", price: 150, stock: 20, image: "assets/purse.svg" },
-  { id: crypto.randomUUID(), name: "Wooden Carabao", category: "Decor", barcode: "C00001", categoryBarcodePrefix: "C00000", price: 280, stock: 8, image: "assets/carabao.svg" },
-  { id: crypto.randomUUID(), name: "Philippines Tote Bag", category: "Bags", barcode: "E00001", categoryBarcodePrefix: "E00000", price: 250, stock: 15, image: "assets/tote.svg" },
-  { id: crypto.randomUUID(), name: "Postcard Set", category: "Stationery", barcode: "F00000", categoryBarcodePrefix: "F00000", price: 100, stock: 35, image: "assets/postcard.svg" }
+  { id: crypto.randomUUID(), name: "PUP T-shirt", category: "Apparel", barcode: "G00000", categoryBarcodePrefix: "G00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/shirt.svg" },
+  { id: crypto.randomUUID(), name: "PUP Lanyard", category: "Accessories", barcode: "H00000", categoryBarcodePrefix: "H00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/keychain.svg" },
+  { id: crypto.randomUUID(), name: "PUP Pen", category: "Stationery", barcode: "F00000", categoryBarcodePrefix: "F00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/postcard.svg" },
+  { id: crypto.randomUUID(), name: "PUP ID Case", category: "Accessories", barcode: "H00001", categoryBarcodePrefix: "H00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/purse.svg" },
+  { id: crypto.randomUUID(), name: "PUP Mug", category: "Drinkware", barcode: "I00000", categoryBarcodePrefix: "I00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/purse.svg" },
+  { id: crypto.randomUUID(), name: "Teddy bear with toga", category: "Gifts", barcode: "J00000", categoryBarcodePrefix: "J00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/carabao.svg" },
+  { id: crypto.randomUUID(), name: "PUP Frame", category: "Frames", barcode: "K00000", categoryBarcodePrefix: "K00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/postcard.svg" },
+  { id: crypto.randomUUID(), name: "PUP Diploma Holder", category: "Documents", barcode: "L00000", categoryBarcodePrefix: "L00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/tote.svg" },
+  { id: crypto.randomUUID(), name: "Pins", category: "Pins", barcode: "M00000", categoryBarcodePrefix: "M00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/magnet.svg" },
+  { id: crypto.randomUUID(), name: "Sticker", category: "Stickers", barcode: "N00000", categoryBarcodePrefix: "N00000", price: 0, costPrice: null, stock: 0, actualStock: 0, unitBarcodes: [], image: "assets/postcard.svg" }
 ];
 
 const fallbackImages = ["assets/magnet.svg","assets/keychain.svg","assets/jeepney.svg","assets/shirt.svg","assets/purse.svg","assets/carabao.svg","assets/tote.svg","assets/postcard.svg"];
-const DEFAULT_CATEGORY_PREFIXES={Magnets:"A00000",Keychains:"B00000",Decor:"C00000",Shirts:"D00000",Bags:"E00000",Stationery:"F00000"};
+const DEFAULT_CATEGORY_PREFIXES={Magnets:"A00000",Keychains:"B00000",Decor:"C00000",Shirts:"D00000",Bags:"E00000",Stationery:"F00000",Apparel:"G00000",Accessories:"H00000",Drinkware:"I00000",Gifts:"J00000",Frames:"K00000",Documents:"L00000",Pins:"M00000",Stickers:"N00000"};
 const ROYALTY_RATE=5;
 
 const SHOPS_STORAGE_KEY = "likha_pos_shops";
@@ -20,6 +22,17 @@ const savedShops = JSON.parse(localStorage.getItem(SHOPS_STORAGE_KEY) || "null")
 const shops = Array.isArray(savedShops) && savedShops.length
   ? savedShops.map(shop=>({...shop,products:Array.isArray(shop.products)?shop.products:[],sales:Array.isArray(shop.sales)?shop.sales:[]}))
   : [{id:"pup-souvenir-shop",name:"PUP Souvenir Shop",products:legacyProducts,sales:legacySales}];
+const SOUVENIR_CATALOG_MIGRATION_KEY="sintalaan_souvenir_catalog_v1";
+if(localStorage.getItem(SOUVENIR_CATALOG_MIGRATION_KEY)!=="1"){
+  shops.forEach(shop=>{
+    if(shop.id==="pup-souvenir-shop")shop.products=DEFAULT_PRODUCTS.map(product=>({...product,id:crypto.randomUUID(),unitBarcodes:[]}));
+  });
+  localStorage.setItem(SOUVENIR_CATALOG_MIGRATION_KEY,"1");
+  localStorage.setItem(SHOPS_STORAGE_KEY,JSON.stringify(shops));
+  if(shops.some(shop=>shop.id==="pup-souvenir-shop")){
+    localStorage.setItem("likha_pos_products",JSON.stringify(shops.find(shop=>shop.id==="pup-souvenir-shop").products));
+  }
+}
 const storedShopId = localStorage.getItem("likha_pos_selected_shop");
 const state = {
   shops,
@@ -170,6 +183,10 @@ if(userCodesMigrated){
 }
 const DOCUMENTS_STORAGE_KEY = "sintalaan_documents";
 let documents = [];
+const MESSAGES_STORAGE_KEY="sintalaan_messages";
+let messages=[];
+const INVENTORY_EXPLANATIONS_STORAGE_KEY="sintalaan_inventory_explanations";
+let inventoryExplanations=[];
 const PAYMENT_REMINDERS_STORAGE_KEY="sintalaan_payment_reminders";
 let paymentReminders=[];
 const SETTINGS_STORAGE_KEY = "sintalaan_settings";
@@ -185,6 +202,18 @@ try {
   if(categoriesMigrated)localStorage.setItem(DOCUMENTS_STORAGE_KEY,JSON.stringify(documents));
 } catch (storageError) {
   console.error("Could not read or migrate saved documents.", storageError);
+}
+try {
+  const savedMessages=JSON.parse(localStorage.getItem(MESSAGES_STORAGE_KEY)||"[]");
+  messages=Array.isArray(savedMessages)?savedMessages:[];
+} catch (storageError) {
+  console.error("Could not read saved messages.",storageError);
+}
+try {
+  const savedExplanations=JSON.parse(localStorage.getItem(INVENTORY_EXPLANATIONS_STORAGE_KEY)||"[]");
+  inventoryExplanations=Array.isArray(savedExplanations)?savedExplanations:[];
+} catch (storageError) {
+  console.error("Could not read inventory explanations.",storageError);
 }
 try {
   const savedReminders=JSON.parse(localStorage.getItem(PAYMENT_REMINDERS_STORAGE_KEY)||"[]");
@@ -363,8 +392,12 @@ function unitInventoryMarkup(product,canEdit){
     const status=unit.status==="unaccounted"
       ?unit.systemTracked===false?"Unaccounted · extra physical unit":"Unaccounted · missing"
       :unit.status==="sold"?"Sold":"In stock";
+    const existingExplanation=inventoryExplanations.find(record=>record.shopId===state.currentShop.id&&record.productId===product.id&&record.barcode===unit.barcode);
+    const explanationAction=canEdit&&unit.status==="unaccounted"
+      ?existingExplanation?`<span class="unit-status-label unaccounted">${escapeHtml(existingExplanation.status)}</span>`:`<button type="button" class="small-btn" data-explain-unit="${escapeHtml(unit.barcode)}" data-product-id="${escapeHtml(product.id)}">Submit explanation</button>`
+      :"";
     const action=canEdit&&unit.status!=="sold"
-      ?`<button type="button" class="small-btn" data-reconcile-unit="${escapeHtml(unit.barcode)}" data-product-id="${escapeHtml(product.id)}">${unit.status==="unaccounted"?"Mark found":"Mark as unaccounted"}</button>`
+      ?`<button type="button" class="small-btn" data-reconcile-unit="${escapeHtml(unit.barcode)}" data-product-id="${escapeHtml(product.id)}">${unit.status==="unaccounted"?"Mark found":"Mark as unaccounted"}</button>${explanationAction}`
       :`<span class="unit-status-label ${unit.status}">${status}</span>`;
     return `<li><code class="barcode-cell">${escapeHtml(unit.barcode)}</code><span class="unit-status-label ${escapeHtml(unit.status)}">${status}</span>${action}</li>`;
   }).join("");
@@ -379,10 +412,13 @@ function reconcileInventoryUnit(productId,barcode){
     unit.status="in-stock";
     unit.systemTracked=true;
     delete unit.reconciledAt;
+    inventoryExplanations=inventoryExplanations.filter(record=>!(record.shopId===state.currentShop.id&&record.productId===productId&&record.barcode===barcode));
+    localStorage.setItem(INVENTORY_EXPLANATIONS_STORAGE_KEY,JSON.stringify(inventoryExplanations));
   }else{
     unit.status="unaccounted";
     unit.systemTracked=true;
     unit.unaccountedAt=new Date().toISOString();
+    openInventoryExplanation(productId,barcode);
   }
   syncProductStock(product);
   product.updatedAt=new Date().toISOString();
@@ -391,6 +427,112 @@ function reconcileInventoryUnit(productId,barcode){
   renderInventory();
   renderReportsOverview();
   renderAdminDashboard();
+}
+function openInventoryExplanation(productId,barcode){
+  $("explanationProductId").value=productId;
+  $("explanationBarcode").value=barcode;
+  $("explanationReason").value="";
+  $("explanationOther").value="";
+  $("explanationDetails").value="";
+  $("explanationProof").value="";
+  $("explanationOtherField").classList.add("hidden");
+  $("explanationMessage").textContent="Maximum 2 MB. The proof is stored in this browser.";
+  openModal("inventoryExplanationModal");
+}
+function submitInventoryExplanation(event){
+  event.preventDefault();
+  if(state.role!=="souvenir")return;
+  const reasonSelect=$("explanationReason").value;
+  if(!reasonSelect){
+    $("explanationMessage").textContent="Select a reason.";
+    return;
+  }
+  const reason=reasonSelect==="Other"?$("explanationOther").value.trim():reasonSelect;
+  if(reasonSelect==="Other"&&!reason){
+    $("explanationMessage").textContent="Specify the other reason.";
+    return;
+  }
+  const file=$("explanationProof").files[0];
+  if(file){
+    const extension=file.name.split(".").pop().toLowerCase();
+    if(!["pdf","jpg","jpeg","png","docx"].includes(extension)){
+      $("explanationMessage").textContent="Choose a PDF, JPG, PNG, or DOCX file.";
+      return;
+    }
+    if(file.size>2*1024*1024){
+      $("explanationMessage").textContent="The proof must be 2 MB or smaller.";
+      return;
+    }
+  }
+  const saveExplanation=(proof=null)=>{
+    const record={
+      id:crypto.randomUUID(),
+      shopId:state.currentShop.id,
+      productId:$("explanationProductId").value,
+      barcode:$("explanationBarcode").value,
+      reason,
+      details:$("explanationDetails").value.trim(),
+      proof,
+      status:"Pending",
+      submittedAt:new Date().toISOString()
+    };
+    inventoryExplanations=inventoryExplanations.filter(item=>!(item.shopId===record.shopId&&item.productId===record.productId&&item.barcode===record.barcode));
+    inventoryExplanations.unshift(record);
+    try{
+      localStorage.setItem(INVENTORY_EXPLANATIONS_STORAGE_KEY,JSON.stringify(inventoryExplanations));
+    }catch(storageError){
+      inventoryExplanations.shift();
+      console.error("Could not save inventory explanation.",storageError);
+      $("explanationMessage").textContent="Browser storage is full or unavailable.";
+      return;
+    }
+    closeModal("inventoryExplanationModal");
+    renderInventory();
+    renderInventoryExplanations();
+    showToast("Explanation submitted");
+  };
+  if(file){
+    const reader=new FileReader();
+    reader.onerror=()=>{$("explanationMessage").textContent="The proof could not be read.";};
+    reader.onload=()=>saveExplanation({name:file.name,type:file.type,dataUrl:reader.result});
+    reader.readAsDataURL(file);
+  }else{
+    saveExplanation();
+  }
+}
+function renderInventoryExplanations(){
+  const table=$("inventoryExplanationsTable");
+  if(!table)return;
+  let visible=inventoryExplanations;
+  if(state.role==="rgo"&&state.reportShopId!=="__all_shops__"){
+    visible=visible.filter(record=>record.shopId===state.reportShopId);
+  }
+  visible=[...visible].sort((a,b)=>new Date(b.submittedAt)-new Date(a.submittedAt));
+  table.innerHTML=visible.length?visible.map(record=>{
+    const shop=state.shops.find(entry=>entry.id===record.shopId);
+    const product=shop?.products.find(entry=>entry.id===record.productId);
+    const proofButton=record.proof?.dataUrl?`<button class="small-btn" type="button" data-preview-explanation="${escapeHtml(record.id)}">View proof</button>`:"";
+    return `<tr><td>${escapeHtml(shop?.name||"Archived shop")}</td><td><code class="barcode-cell">${escapeHtml(record.barcode)}</code><br>${escapeHtml(product?.name||"Unknown product")}</td><td>${escapeHtml(record.reason)}</td><td>${escapeHtml(record.details||"—")}</td><td><span class="inventory-status unaccounted">${escapeHtml(record.status)}</span></td><td>${new Date(record.submittedAt).toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short"})}</td><td><div class="document-actions">${proofButton}${state.role==="rgo"?`<button class="small-btn" type="button" data-explanation-status="${escapeHtml(record.id)}" data-status="Approved">Approve</button><button class="small-btn danger-text" type="button" data-explanation-status="${escapeHtml(record.id)}" data-status="Correction requested">Request correction</button>`:""}</div></td></tr>`;
+  }).join(""):`<tr><td colspan="7" class="table-empty-cell">No unaccounted explanations submitted.</td></tr>`;
+  document.querySelectorAll("[data-preview-explanation]").forEach(button=>button.onclick=()=>previewInventoryExplanation(button.dataset.previewExplanation));
+  document.querySelectorAll("[data-explanation-status]").forEach(button=>button.onclick=()=>updateInventoryExplanationStatus(button.dataset.explanationStatus,button.dataset.status));
+}
+function previewInventoryExplanation(id){
+  const record=inventoryExplanations.find(entry=>entry.id===id);
+  if(!record?.proof?.dataUrl)return;
+  window.open(record.proof.dataUrl,"_blank","noopener");
+}
+function updateInventoryExplanationStatus(id,status){
+  if(state.role!=="rgo")return;
+  const record=inventoryExplanations.find(entry=>entry.id===id);
+  if(!record)return;
+  record.status=status;
+  record.reviewedAt=new Date().toISOString();
+  try{localStorage.setItem(INVENTORY_EXPLANATIONS_STORAGE_KEY,JSON.stringify(inventoryExplanations))}
+  catch(storageError){console.error("Could not save explanation review.",storageError);return}
+  renderInventoryExplanations();
+  renderInventory();
+  showToast(`Explanation ${status.toLowerCase()}`);
 }
 function promptAddStock(productId){
   if(state.role!=="souvenir")return;
@@ -566,6 +708,7 @@ function renderInventory(){
     document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));
     document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));
     document.querySelectorAll("[data-reconcile-unit]").forEach(button=>button.onclick=()=>reconcileInventoryUnit(button.dataset.productId,button.dataset.reconcileUnit));
+    document.querySelectorAll("[data-explain-unit]").forEach(button=>button.onclick=()=>openInventoryExplanation(button.dataset.productId,button.dataset.explainUnit));
     document.querySelectorAll("[data-add-stock]").forEach(button=>button.onclick=()=>promptAddStock(button.dataset.addStock));
   }
 }
@@ -744,8 +887,6 @@ function applyRole(role){
   state.role=role;
   $("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");
   const isRgo=role==="rgo";
-  $("appBrandTitle").textContent=isRgo?"SinTalaan":state.currentShop.name;
-  $("appBrandSubtitle").textContent=isRgo?"PUP Resource Generation Office · Sales & inventory":state.currentShop.id==="pup-souvenir-shop"?"Local finds • Happy memories":"Shop Personnel | Point of Sale, Store Management & Financial Reports";
   $("clock").classList.toggle("hidden",isRgo);
   $("inventoryBtn").classList.toggle("hidden",isRgo);
   $("RemittanceBtn").classList.toggle("hidden",isRgo);
@@ -769,6 +910,8 @@ function applyRole(role){
     activateAdminView("home");
     renderAdminDashboard();
     renderDocuments();
+    renderMessages("rgo");
+    renderInventoryExplanations();
   }else renderShopFinancialReport();
 }
 function renderNotifications(){
@@ -1004,6 +1147,39 @@ function renderSalesTrend(sales){
   $("chartTotalSales").textContent=peso.format(total);
   chart.innerHTML=`<svg viewBox="0 0 760 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="salesFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8b2332" stop-opacity=".16"/><stop offset="100%" stop-color="#8b2332" stop-opacity="0"/></linearGradient></defs><path class="chart-gridline" d="M24 30H746 M24 86H746 M24 142H746"/><path class="chart-area" d="M${points.join(" L")} L694 154 L34 154 Z"/><polyline class="chart-line" points="${points.join(" ")}"/>${points.map(point=>{const [x,y]=point.split(",");return `<circle class="chart-point" cx="${x}" cy="${y}" r="4"/>`}).join("")}${days.map((day,index)=>`<text class="chart-label" x="${34+index*110}" y="178" text-anchor="middle">${day.label}</text>`).join("")}</svg>${total===0?`<span class="chart-empty-hint">Sales trend will appear when transactions are recorded.</span>`:""}`;
 }
+function renderMessages(audience="shop"){
+  const isRgo=audience==="rgo";
+  const list=$(isRgo?"rgoMessagesList":"shopMessagesList");
+  if(!list)return;
+  if(isRgo){
+    const select=$("rgoMessageShop");
+    if(select){
+      const activeShop=select.value&&state.shops.some(shop=>shop.id===select.value)?select.value:(state.reportShopId!=="__all_shops__"?state.reportShopId:state.shops[0]?.id);
+      select.innerHTML=state.shops.map(shop=>`<option value="${escapeHtml(shop.id)}" ${shop.id===activeShop?"selected":""}>${escapeHtml(shop.name)}</option>`).join("");
+    }
+  }
+  const shopId=isRgo?$("rgoMessageShop")?.value||state.shops[0]?.id:state.currentShop.id;
+  const thread=messages.filter(message=>message.shopId===shopId).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  list.innerHTML=thread.length?thread.map(message=>{
+    const outgoing=isRgo?message.sender==="rgo":message.sender==="shop";
+    return `<div class="message-bubble ${outgoing?"outgoing":"incoming"}"><strong>${message.sender==="rgo"?"RGO Office":"Shop"}</strong><p>${escapeHtml(message.text)}</p><time>${new Date(message.createdAt).toLocaleString("en-PH",{dateStyle:"short",timeStyle:"short"})}</time></div>`;
+  }).join(""):`<div class="table-empty-cell">No messages yet.</div>`;
+  list.scrollTop=list.scrollHeight;
+}
+function sendMessage(audience){
+  const isRgo=audience==="rgo";
+  const input=$(isRgo?"rgoMessageText":"shopMessageText");
+  const text=input?.value.trim();
+  if(!text)return;
+  const shopId=isRgo?$("rgoMessageShop")?.value:state.currentShop.id;
+  if(!shopId)return;
+  messages.push({id:crypto.randomUUID(),shopId,sender:isRgo?"rgo":"shop",text,createdAt:new Date().toISOString()});
+  try{localStorage.setItem(MESSAGES_STORAGE_KEY,JSON.stringify(messages))}
+  catch(storageError){messages.pop();console.error("Could not save message.",storageError);showToast("Message could not be saved");return}
+  input.value="";
+  renderMessages(audience);
+  showToast("Message sent");
+}
 function renderDocuments(audience="admin"){
   const isStaff=audience==="staff";
   const table=$(isStaff?"staffDocumentsTable":"documentsTable");
@@ -1077,6 +1253,7 @@ function activateAdminView(view){
     inventory:["Inventory monitoring","Compare physical counts with system stock and review unaccounted warnings."],
     reports:["Financial reports","Review quarterly statements, royalty totals, and payment reminders."],
     remittance:["Remittance","Manage proof of purchase, remittance documents, official receipts, and other shop remittance files."],
+    messages:["Messages","Communicate with shop personnel and track RGO–Shop conversations."],
     users:["User management","Review registered accounts and their unique sign-in codes."],
     settings:["System settings","Configure inventory alert thresholds for this browser."]
   };
@@ -1086,6 +1263,8 @@ function activateAdminView(view){
   $("adminPageTitle").textContent=descriptions[view][0];
   $("adminPageDescription").textContent=descriptions[view][1];
   if(view==="remittance")renderDocuments("admin");
+  if(view==="messages")renderMessages("rgo");
+  if(view==="inventory")renderInventoryExplanations();
   if(view==="users")renderAccounts();
   if(view==="settings")$("lowStockThreshold").value=String(lowStockThreshold);
   if(view==="reports"){renderReportsOverview();renderPaymentReminders();$("adminPageTitle").scrollIntoView({block:"start",behavior:"smooth"})}
@@ -1836,6 +2015,12 @@ $("paymentReminderForm").onsubmit=addPaymentReminder;
 $("documentFile").onchange=event=>{saveUploadedDocument(event.target.files[0],$("documentCategory").value);event.target.value=""};
 $("staffDocumentFile").onchange=event=>{saveUploadedDocument(event.target.files[0],$("staffDocumentCategory").value);event.target.value=""};
 $("documentCategoryFilter").onchange=()=>renderDocuments("admin");
+$("messagesBtn").onclick=()=>{if(state.role==="souvenir"){renderMessages("shop");openModal("shopMessagesModal")}else if(state.role==="rgo"){activateAdminView("messages")}};
+$("rgoMessageForm").onsubmit=event=>{event.preventDefault();sendMessage("rgo")};
+$("shopMessageForm").onsubmit=event=>{event.preventDefault();sendMessage("shop")};
+$("rgoMessageShop").onchange=()=>renderMessages("rgo");
+$("inventoryExplanationForm").onsubmit=submitInventoryExplanation;
+$("explanationReason").onchange=()=>{$("explanationOtherField").classList.toggle("hidden",$("explanationReason").value!=="Other");};
 $("settingsForm").onsubmit=saveSettings;
 $("lowStockThreshold").value=String(lowStockThreshold);
 $("financialReportYear").value=String(new Date().getFullYear());
@@ -1852,11 +2037,16 @@ if($("reminderDueDate"))$("reminderDueDate").value=dateKey(new Date());
 if($("addShopForm"))$("addShopForm").onsubmit=addShop;
 window.addEventListener("storage",event=>{
   if(event.key===SHOPS_STORAGE_KEY&&event.newValue)refreshFromStoredShops(event.newValue);
+  if(event.key===MESSAGES_STORAGE_KEY){try{messages=JSON.parse(event.newValue||"[]")}catch{return}renderMessages(state.role==="rgo"?"rgo":"shop")}
+  if(event.key===INVENTORY_EXPLANATIONS_STORAGE_KEY){try{inventoryExplanations=JSON.parse(event.newValue||"[]")}catch{return}renderInventoryExplanations();renderInventory()}
 });
 function updateClock(){els.clock.textContent=new Date().toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short"})}setInterval(updateClock,1000);updateClock();
 renderShopSelector();
 saveData();
 renderCategories();renderProducts();renderCart();renderInventory();renderSales();
+renderMessages("rgo");
+renderMessages("shop");
+renderInventoryExplanations();
 updateLoginTabs();
 renderAccounts();
 applyRole(state.role);
