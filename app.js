@@ -893,6 +893,7 @@ function applyRole(role){
   $("salesBtn").textContent="📈 Sales";
   $("salesBtn").classList.toggle("hidden",isRgo);
   $("roleBadge").textContent=role==="rgo"?"RGO Administrator":"Shop Personnel";
+  updateMessagesBadge();
   document.body.classList.toggle("shop-account",!isRgo);
   $("posLayout").classList.toggle("hidden",isRgo);
   $("rgoDashboard").classList.toggle("hidden",!isRgo);
@@ -1165,6 +1166,17 @@ function renderMessages(audience="shop"){
     return `<div class="message-bubble ${outgoing?"outgoing":"incoming"}"><strong>${message.sender==="rgo"?"RGO Office":"Shop"}</strong><p>${escapeHtml(message.text)}</p><time>${new Date(message.createdAt).toLocaleString("en-PH",{dateStyle:"short",timeStyle:"short"})}</time></div>`;
   }).join(""):`<div class="table-empty-cell">No messages yet.</div>`;
   list.scrollTop=list.scrollHeight;
+  updateMessagesBadge();
+}
+function updateMessagesBadge(){
+  const badge=$("messageBadge");
+  if(!badge)return;
+  const visibleMessages=state.role==="rgo"
+    ?messages
+    :messages.filter(message=>message.shopId===state.currentShop.id);
+  badge.textContent=String(visibleMessages.length);
+  badge.classList.toggle("hidden",visibleMessages.length===0);
+  badge.setAttribute("aria-label",`${visibleMessages.length} message${visibleMessages.length===1?"":"s"}`);
 }
 function sendMessage(audience){
   const isRgo=audience==="rgo";
@@ -1178,6 +1190,7 @@ function sendMessage(audience){
   catch(storageError){messages.pop();console.error("Could not save message.",storageError);showToast("Message could not be saved");return}
   input.value="";
   renderMessages(audience);
+  updateMessagesBadge();
   showToast("Message sent");
 }
 function renderDocuments(audience="admin"){
@@ -2037,7 +2050,7 @@ if($("reminderDueDate"))$("reminderDueDate").value=dateKey(new Date());
 if($("addShopForm"))$("addShopForm").onsubmit=addShop;
 window.addEventListener("storage",event=>{
   if(event.key===SHOPS_STORAGE_KEY&&event.newValue)refreshFromStoredShops(event.newValue);
-  if(event.key===MESSAGES_STORAGE_KEY){try{messages=JSON.parse(event.newValue||"[]")}catch{return}renderMessages(state.role==="rgo"?"rgo":"shop")}
+  if(event.key===MESSAGES_STORAGE_KEY){try{messages=JSON.parse(event.newValue||"[]")}catch{return}renderMessages(state.role==="rgo"?"rgo":"shop");updateMessagesBadge()}
   if(event.key===INVENTORY_EXPLANATIONS_STORAGE_KEY){try{inventoryExplanations=JSON.parse(event.newValue||"[]")}catch{return}renderInventoryExplanations();renderInventory()}
 });
 function updateClock(){els.clock.textContent=new Date().toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short"})}setInterval(updateClock,1000);updateClock();
