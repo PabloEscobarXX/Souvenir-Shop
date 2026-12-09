@@ -86,12 +86,12 @@
   .login-card>.prototype-note{margin-top:17px;font-size:9px}
   .topbar{
     display:grid;
-    grid-template-columns:1fr auto 1fr;
+    grid-template-columns:1fr 1fr;
   }
-  .topbar-official-logo{
+  .topbar-brand-logo{
     width:150px;
     height:150px;
-    margin:-34px 0;
+    margin:-37px 0;
     display:block;
     object-fit:contain;
   }
@@ -228,6 +228,22 @@
   .unit-status-label.unaccounted{color:#a45c06}
   .unit-status-label.sold{color:#8b7b7b}
   .add-stock-unit{margin-top:8px}
+  .messages-card{display:grid;gap:14px}
+  .messages-list{display:flex;flex-direction:column;gap:9px;max-height:420px;overflow:auto;padding:12px;border:1px solid #ebe8ea;border-radius:10px;background:#fafafa}
+  .message-bubble{max-width:75%;padding:9px 11px;border-radius:12px;font-size:11px}
+  .message-bubble strong{display:block;margin-bottom:3px;font-size:9px}
+  .message-bubble p{margin:0;line-height:1.45}
+  .message-bubble time{display:block;margin-top:5px;color:#85858e;font-size:8px}
+  .message-bubble.outgoing{align-self:flex-end;background:#800000;color:#fff}
+  .message-bubble.outgoing time{color:#f2dede}
+  .message-bubble.incoming{align-self:flex-start;background:#eeeef1;color:#34343b}
+  .message-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .message-compose input{height:38px;padding:0 11px;border:1px solid #e5e3e6;border-radius:8px}
+  .message-compose .primary{padding:0 16px;border-radius:8px}
+  .explanation-form{display:grid;gap:12px}
+  .explanation-form>div{display:grid;gap:6px}
+  .explanation-form label{color:#777982;font-size:11px;font-weight:750}
+  .explanation-form input,.explanation-form select,.explanation-form textarea{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #e5e3e6;border-radius:8px;font:inherit;font-size:11px}
   .cart-unit-barcodes{display:block;margin:7px 0;color:#7e7272;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:9px}
   .inventory-warning{display:inline-grid;place-items:center;margin-right:5px;color:#a45c06;font-size:16px;font-weight:900;vertical-align:middle}
   .user-code-cell{font-size:12px;font-weight:800;letter-spacing:.04em}
@@ -319,9 +335,9 @@
     .daily-report-business h1{font-size:17px}
     .topbar{
       display:grid;
-      grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);
+      grid-template-columns:minmax(0,1fr) auto;
     }
-    .topbar-official-logo{
+    .topbar-brand-logo{
       width:90px;
       height:90px;
       margin:-20px 0;
