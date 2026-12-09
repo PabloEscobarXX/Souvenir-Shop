@@ -69,6 +69,8 @@
   .brand-wrap p{font-size:11px}
   .top-actions{gap:8px}.date-chip{background:#faf9f5;border-color:#efede4}.role-badge{padding:8px 11px;border-radius:20px;background:#f7eeee;color:#800000;font-size:11px;font-weight:800}
   .icon-action{font-size:12px;padding:9px 11px;border-radius:10px}
+  #messagesBtn{position:relative}
+  .message-badge{position:absolute;top:-7px;right:-7px;min-width:17px;height:17px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:999px;background:#d62736;color:#fff;font-size:10px;font-weight:800;line-height:1}
   .login-screen{background:radial-gradient(ellipse at 12% 9%,rgba(212,175,55,.15),transparent 30%),radial-gradient(ellipse at 87% 90%,rgba(128,0,0,.1),transparent 34%),#f5f6f8}
   .login-card{width:min(450px,100%);padding:30px 34px 26px;border:1px solid #e8e5e2;border-radius:22px;box-shadow:0 24px 80px rgba(57,27,27,.12)}
   .login-card:before{height:5px;background:linear-gradient(90deg,#800000 0 75%,#d4af37 75%)}
