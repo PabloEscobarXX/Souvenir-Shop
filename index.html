@@ -8,7 +8,7 @@
 <body>
   <section id="loginScreen" class="login-screen">
     <div class="login-card">
-      <div class="auth-brand"><img class="auth-official-logo" src="assets/SinTalaan Official Logo.svg" alt="SinTalaan official logo" /><div><strong>SinTalaan</strong><span>PUP Resource Generation Office</span></div></div>
+      <div class="auth-brand"><img class="auth-official-logo" src="assets/SinTalaan Official Logo.svg" alt="SinTalaan official logo" /></div>
       <div class="login-heading">
         <h1 id="authTitle">Shop account</h1>  
         <p id="authSubtitle">Sign in to your Shop account.</p>
@@ -42,23 +42,18 @@
       <p class="prototype-note">Demo access only. For real accounts, use secure authentication on a backend.</p>
     </div>
   </section>
-
   <div class="app-shell hidden" id="appShell">
     <header class="topbar">
       <div class="brand-wrap">
-        <div class="brand-mark">S</div>
-        <div>
-          <h1 id="appBrandTitle">PUP Souvenir Shop</h1>
-          <p id="appBrandSubtitle">Local finds • Happy memories</p>
-        </div>
+        <img class="topbar-brand-logo" src="assets/SinTalaan Official Logo.svg" alt="SinTalaan official logo" />
       </div>
-      <img class="topbar-official-logo" src="assets/SinTalaan Official Logo.svg" alt="SinTalaan official logo" />
       <div class="top-actions">
         <div class="date-chip" id="clock">Loading...</div>
         <span class="role-badge" id="roleBadge"></span>
         <button id="inventoryBtn" class="secondary icon-action">📦 Inventory</button>
         <button id="salesBtn" class="secondary icon-action">📈 Sales</button>
         <button id="RemittanceBtn" class="secondary icon-action">▱ Remittance</button>
+        <button id="messagesBtn" class="secondary icon-action">✉ Messages</button>
         <button id="logoutBtn" class="secondary icon-action">Log out</button>
       </div>
     </header>
@@ -76,6 +71,7 @@
         <button class="admin-nav" type="button" data-admin-view="inventory"><span>▤</span> Inventory</button>
         <button class="admin-nav" type="button" data-admin-view="reports"><span>▧</span> Financial reports</button>
         <button class="admin-nav" type="button" data-admin-view="remittance"><span>▱</span> Remittance</button>
+        <button class="admin-nav" type="button" data-admin-view="messages"><span>✉</span> Messages</button>
         <button class="admin-nav" type="button" data-admin-view="users"><span>♙</span> User management</button>
         <button class="admin-nav" type="button" data-admin-view="settings"><span>⚙</span> System settings</button>
         <div class="sidebar-footer"><span class="sidebar-avatar">R</span><span><strong>Resource Generation</strong><small>Office administrator</small></span></div>
@@ -158,6 +154,10 @@
             <div class="admin-card-heading"><div><h3>Inventory monitoring</h3><p>Compare system stock with each shop’s actual physical count. Review unaccounted differences separately.</p></div><div class="report-actions"><button class="secondary" id="manageShopInventory" type="button">Manage selected shop</button><button class="secondary" id="downloadInventoryReport" type="button">Download CSV</button></div></div>
             <div class="table-wrap"><table><thead><tr><th>Shop</th><th>Product ID</th><th>Barcode</th><th>Product</th><th>Category</th><th>System stock</th><th>Actual count</th><th>Status</th><th>Unaccounted unit barcodes</th><th>Last updated</th><th>Units sold</th><th>Unit price</th><th>Stock value</th></tr></thead><tbody id="shopInventoryReport"></tbody></table></div>
           </section>
+          <section class="admin-card admin-table-card">
+            <div class="admin-card-heading"><div><h3>Unaccounted explanations</h3><p>Proof and reasons submitted by shops for missing or extra inventory units.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Shop</th><th>Unit / Product</th><th>Reason</th><th>Details</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody id="inventoryExplanationsTable"></tbody></table></div>
+          </section>
         </section>
 
         <section class="admin-view" data-admin-panel="reports">
@@ -208,9 +208,21 @@
             <div class="document-upload-actions"><label for="documentCategory" class="visually-hidden">Remittance category</label><select id="documentCategory"><option>Official Receipts</option><option>Proof of Purchase</option></select><label class="upload-button" for="documentFile">＋ Upload remittance</label></div>
             <input id="documentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" class="visually-hidden" />
           </section>
+
           <section class="admin-card admin-table-card">
             <div class="admin-card-heading"><div><h3>Remittance library</h3><p>PDF, JPG, PNG, and DOCX · 2 MB maximum per file, stored in this browser.</p></div><label class="document-filter-label" for="documentCategoryFilter">Category</label><select id="documentCategoryFilter"><option value="all">All remittance files</option><option>Official Receipts</option><option>Proof of Purchase</option></select></div>
             <div class="table-wrap"><table><thead><tr><th>File name</th><th>Category</th><th>Date uploaded</th><th>Shop</th><th>Actions</th></tr></thead><tbody id="documentsTable"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="admin-view" data-admin-panel="messages">
+          <section class="admin-card messages-card">
+            <div class="admin-card-heading"><div><h3>RGO–Shop messages</h3><p>Send updates and review replies from registered shops.</p></div><label class="shop-selector"><span class="visually-hidden">Message shop</span><select id="rgoMessageShop"></select></label></div>
+            <div id="rgoMessagesList" class="messages-list"></div>
+            <form id="rgoMessageForm" class="message-compose">
+              <input id="rgoMessageText" type="text" maxlength="500" required placeholder="Write a message..." />
+              <button class="primary" type="submit">Send</button>
+            </form>
           </section>
         </section>
 
@@ -396,6 +408,33 @@
       <div class="staff-document-upload"><label for="staffDocumentCategory">Category</label><select id="staffDocumentCategory"><option>Official Receipts</option><option>Proof of Purchase</option></select><label class="upload-button" for="staffDocumentFile">＋ Upload remittance</label><input id="staffDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" class="visually-hidden" /></div>
       <p class="report-help">PDF, JPG, PNG, and DOCX · 2 MB maximum per file. Remittance files are stored in this browser.</p>
       <div class="table-wrap"><table><thead><tr><th>File name</th><th>Category</th><th>Date uploaded</th><th>Actions</th></tr></thead><tbody id="staffDocumentsTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="inventoryExplanationModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header"><div><span class="eyebrow">UNACCOUNTED INVENTORY</span><h2>Submit explanation</h2></div><button class="icon-btn" data-close="inventoryExplanationModal" type="button">✕</button></div>
+        <form id="inventoryExplanationForm" class="explanation-form">
+          <input type="hidden" id="explanationProductId" />
+          <input type="hidden" id="explanationBarcode" />
+          <div><label for="explanationReason">Reason</label><select id="explanationReason" required><option value="">Select a reason</option><option>Damaged</option><option>Lost</option><option>Stolen</option><option>Expired</option><option>Wrong count</option><option>Sold but not recorded</option><option>Other</option></select></div>
+          <div id="explanationOtherField" class="hidden"><label for="explanationOther">Specify other reason</label><input id="explanationOther" type="text" maxlength="300" placeholder="Describe the reason" /></div>
+          <div><label for="explanationDetails">Additional details</label><textarea id="explanationDetails" maxlength="1000" rows="3" placeholder="Add any supporting details"></textarea></div>
+          <div><label for="explanationProof">Proof (PDF, JPG, PNG, or DOCX)</label><input id="explanationProof" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx" /></div>
+          <p id="explanationMessage" class="report-help">Maximum 2 MB. The proof is stored in this browser.</p>
+          <div class="form-actions"><button class="primary" type="submit">Submit explanation</button><button class="secondary" type="button" data-close="inventoryExplanationModal">Cancel</button></div>
+        </form>
+      </div>
+  </div>
+
+  <div id="shopMessagesModal" class="modal hidden">
+      <div class="modal-card large">
+        <div class="modal-header"><div><span class="eyebrow">SHOP WORKSPACE</span><h2>Messages</h2></div><button class="icon-btn" data-close="shopMessagesModal" type="button">✕</button></div>
+        <div id="shopMessagesList" class="messages-list"></div>
+        <form id="shopMessageForm" class="message-compose">
+          <input id="shopMessageText" type="text" maxlength="500" required placeholder="Message the RGO office..." />
+          <button class="primary" type="submit">Send</button>
+        </form>
     </div>
   </div>
 
